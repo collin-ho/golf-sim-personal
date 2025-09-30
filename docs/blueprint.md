@@ -439,18 +439,22 @@ Alternatives:
 - [x] Docker Compose + PostgreSQL setup
 - [x] Hardware profiles (GC3) defined
 
-**Milestone M1 – Ingest & Score** 🚧 IN PROGRESS (80% complete)
+**Milestone M1 – Ingest & Score** ✅ COMPLETE
 - [x] Practice CSV importer with idempotency
 - [x] Column mapping utilities
 - [x] Scoring engine (ring-based proximity with quality gates)
 - [x] Quality gate reference library (Appendix F)
 - [x] Session target mapping (auto-generated from drill definitions)
 - [x] Drill loader (JSON → database)
-- [ ] Round CSV importer
-- [ ] Upload wizard UI (optional - CLI works)
+- [x] Round CSV importer with hole grouping
+- [ ] Upload wizard UI (deferred to v1.0 - CLI sufficient for MVP)
 
-**Milestone M2 – Visualize**
-- [ ] Session detail charts; trends; combine view
+**Milestone M2 – Visualize** 🚧 NEXT
+- [ ] Session detail page (§7.3) - dispersion scatter, proximity table
+- [ ] Sessions list page - view all practice sessions
+- [ ] Rounds list page - view all rounds
+- [ ] Trends page (§7.4) - rolling 4-week medians
+- [ ] Combines page (§7.5) - historical compare
 
 **Milestone M3 – Reviews & Gamification**
 - [ ] Monthly review generator; XP/badges minimal
