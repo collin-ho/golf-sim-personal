@@ -1,0 +1,700 @@
+# FSX Practice App — Project Blueprint (v0.1)
+
+> Single source of truth for scope, decisions, interfaces, and Definition‑of‑Done. Keep this in `/docs/blueprint.md`. All commits and PRs reference section IDs and task IDs from this document.
+
+---
+
+## 0) How to use this blueprint
+
+**Principles**
+- Interfaces first. Every feature has a contract (schema, formula, API) before code.
+- Decisions are recorded once (ADR). Commits reference them.
+- Each section has a **Definition of Done (DoD)** checklist.
+
+**IDs & references**
+- **ADR-###**: Architecture Decision Record
+- **TASK-###**: Work items derived from this doc
+- **DRILL-###**: Drill template definition
+- **SCHEMA-###**: Data/validation schema
+
+**Commit message pattern**
+```
+[type]: [scope] – [what]
+Refs: TASK-012, ADR-003; DoD: §6.3-§6.5
+```
+Examples:
+- `feat: upload – parse FSX CSV and map to shots; Refs: TASK-014, SCHEMA-002; DoD: §6.3`
+- `chore: docs – add DRILL-002 (Driver Gate); Refs: ADR-005`
+
+**PR template requirement**
+- Links to: section(s) touched, tasks, ADRs
+- Checklist: contracts updated, tests added, UI states covered
+
+
+### 0.1 Blueprint‑as‑Code for Cursor/LLM
+**Goal:** Make this document and its companions machine‑actionable so your Cursor agent can safely add drills/features and keep contracts in sync.
+
+**Repo structure (LLM‑aware)**
+```
+/docs/blueprint.md              ← this file (source of truth)
+/docs/adr/ADR-###.md            ← decision records
+/drills/DRILL-###.json          ← one JSON per drill (rules)
+/drills/index.json              ← registry of all drills
+/schemas/json/*.schema.json     ← JSON Schemas (shots, session_targets, drill_rules)
+/schemas/zod/*.ts               ← Zod equivalents used at runtime
+/fixtures/*.csv                 ← sample FSX exports
+/tests/*.spec.ts                ← unit/contract tests
+```
+
+**Registries**
+- `drills/index.json` is the canonical list used by UI menus and validation. The LLM must update it when adding a drill.
+- Optional future: `skills/index.json` for skill taxonomy if we expand beyond §2.
+
+**Machine‑readable IDs & checklists**
+- All checklists use explicit anchors (e.g., `DOD-§2-1`) so an agent can tick them and reference in commits.
+- All JSON files carry a `version` field for semver and a `status` field: `"draft"|"active"|"deprecated"`.
+
+**LLM guardrails**
+- The agent may only change contracts by: (1) updating schema files, (2) adding ADRs explaining why, and (3) updating this blueprint sections.
+- Commits must include references to section IDs, SCHEMAs, DRILL IDs, and ADR IDs (pattern in §0).
+
+**How the agent adds things (high level)**
+- **New drill** → create `/drills/DRILL-XYZ.json` from template (§16), add to `/drills/index.json`, add tests, update §2 skill mapping if needed.
+- **New feature** → add an RFC block in §7 page spec, add tasks in §13, add ADR if contracts change.
+
+**Validation gate**
+- `npm run test` must validate schemas + run scoring tests before merge.
+
+
+---
+
+## 1) Vision & Scope
+
+**Objective**
+- Build a personal training platform that ingests FSX Play session CSVs and turns them into actionable drills, scores, and long‑term improvement insights.
+
+**Non‑Goals (for MVP)**
+- No live simulator control; no real‑time swing video ingestion; no multi‑user team features.
+
+**Success Metrics**
+- Time to insight: upload → scored session in < 30s
+- Repeatability: same drill, same scoring rules across weeks
+- Trend clarity: 4‑week rolling medians visible for each skill
+
+**Scope ladder**
+- **MVP**: Upload CSV → tag targets → score drills → dispersion & proximity charts → trends → monthly combine report
+- **v1.0**: On‑course round quick‑log, trajectory window scoring, badges/XPs, review generator
+- **v1.1**: Environmental normalization, auto‑import from folder, share/export PDF
+
+**DoD §1**
+- [ ] Written goals/non‑goals reviewed
+- [ ] MVP/v1.0/v1.1 features enumerated as TASKs
+
+---
+
+## 2) Game Model (skills, drills, scoring)
+
+**Skill taxonomy**
+- SKILL-01 Wedge Distance Control
+- SKILL-02 Approach Proximity (100–180 yd)
+- SKILL-03 Start‑Line Control (Face/Path)
+- SKILL-04 Strike Quality (Impact/Smash/AoA)
+- SKILL-05 Driver Dispersion
+- SKILL-06 Speed Efficiency
+
+**Drill template contract (DRILL rules JSON)**  
+`SCHEMA-001`
+```json
+{
+  "id": "DRILL-001",
+  "name": "Wedge Ladder",
+  "description": "3–5 distances, 3–5 balls each; score by radial rings",
+  "distances_yd": [60, 75, 90, 105, 120],
+  "shots_per_distance": 3,
+  "scoring": {
+    "rings_ft": [8, 15, 25],
+    "points": [5, 3, 2, 0]
+  },
+  "lateral_sign": "+R/-L",
+  "environment": { "altitude_ft": null, "temp_f": null },
+  "windows": null,
+  "fairway_width_yd": null,
+  "aim_line_deg": 0
+}
+```
+
+**Scoring model (normalized)**
+- Proximity points per shot → sum → scaled 0–100 per drill
+- Bonus gates: trajectory window hit (+1) and strike‑box hit (+1) when defined
+- Combine scores: weighted average of drill scores
+
+**DoD §2**
+- [ ] DRILL rules JSON for at least 4 drills (Wedge Ladder, Approach Combine, Driver Gate, Start‑Line 10)
+- [ ] Score function specs (inputs/outputs) and unit tests defined (TASK‑02x)
+
+---
+
+## 3) Data & Metrics Contract
+
+**Units & sign conventions**
+- Distances: yards. Angles: degrees. Spin: rpm. Time: ISO 8601 UTC.
+- Lateral/Offline: **+R / −L** (FSX header shows `L-/R+`). Push/Pull (start dir): **+R / −L**.
+- **Peak height**: FSX provides `Peak Height (yds)`; we store `peak_yds` (convert to ft only for display if needed).
+
+**Key derived metrics**
+- Depth error: `depth_err = carry_yds − target_yds`
+- Lateral error: `lat_err = offline_yds`
+- Radial error: `sqrt(depth_err^2 + lat_err^2)`
+- Bias vector (mean depth_err, mean lat_err); Precision (stddev of radial, or covariance ellipse area)
+- Face‑to‑Path: `face_to_target − club_path` (degrees)
+- Trajectory window hit: launch/spin between [min,max] for club
+- Strike hit: impact H/V within rectangle AND smash ≥ threshold
+
+**Validation**
+- Angle bounds: −20°..+20° typical; clip/outlier flags beyond
+- Carry range per club: guardrails; mark improbable values
+
+**Schemas**
+- `SCHEMA-002 shots` (parsed from CSV)
+```json
+{
+  "session_id": "uuid",
+  "shot_number": 1,
+  "club": "PW",
+  "ball_speed_mph": 120.4,
+  "club_speed_mph": 84.3,
+  "launch_deg": 26.1,
+  "spin_rpm": 8500,
+  "sidespin_rpm": -120,
+  "carry_yds": 115.2,
+  "total_yds": 118.9,
+  "offline_yds": -6.4,
+  "peak_ft": 87,
+  "descent_deg": 45.0,
+  "aoa_deg": -5.2,
+  "club_path_deg": -1.0,
+  "face_to_target_deg": 0.5,
+  "impact_h_mm": -3,
+  "impact_v_mm": 4,
+  "eff_smash": 1.43,
+  "ts": "2025-09-28T17:24:31Z"
+}
+```
+
+**DoD §3**
+- [ ] Zod/TS types for `shots`, `session_targets`, `drill_rules`
+- [ ] Formula test vectors and expected outputs
+
+
+**Null/Zero field policy (FSX variations)**
+- Treat a column as **Unavailable** for a session if **all rows** are blank/`0`/`0.0` after trim. Mark it in `sessions.env_json.unavailable_fields`.
+- Per‑row blanks are allowed; metrics depending on missing inputs are skipped for that shot (no penalty, just omitted from that metric’s denominator).
+- Scores degrade gracefully: if inputs for a skill are Unavailable, that skill’s score is omitted from the session and annotated in the UI.
+
+**Required vs Optional fields (MVP)**
+- **Required (ingest fails without):** `shot_number`, `club`, `carry_yds`, `offline_yds` (or `push_pull_deg` as lateral proxy), `ts`.
+- **Strongly recommended:** `ball_speed_mph`, `club_speed_mph`, `launch_deg`, `spin_rpm`, `total_yds`.
+- **Optional (enable more scoring):** `sidespin_rpm`, `peak_yds`, `descent_deg`, `aoa_deg`, `club_path_deg`, `face_to_target_deg`, `impact_h_mm`, `impact_v_mm`, `eff_smash`, `club_speed_at_impact_mph`.
+
+**Always‑zero fields for your hardware profile (mark Unavailable automatically)**
+- `face_to_target_deg`, `lie_deg`, `loft_deg`, `impact_h_mm`, `impact_v_mm`, `closure_rate_deg_per_s`.
+
+**Fallbacks**
+- If `offline_yds` missing but `push_pull_deg` present, lateral error ≈ `tan(push_pull_deg) * carry_yds` (small‑angle ok). Flag as `approximate`.
+- If `face_to_target_deg` or `club_path_deg` missing → Start‑Line skill uses start direction variance only; Face‑to‑Path is `NA`.
+- If impact fields missing → Strike Quality disabled.
+
+**Outlier handling**
+- Mark outlier shots (beyond 3σ for carry or |offline| > 80 yd) but **do not delete**; provide toggle to include/exclude in scoring.
+
+**Schema notes**
+- All optional numeric fields accept `null` and are excluded from dependent metric calculations.
+- Add `source_column` metadata map in `sessions.env_json` so we can trace CSV headers used for each field.
+
+**DoD §3 (amended)**
+- [ ] DOD-§3-1: Zod/JSON Schemas mark optional vs required fields per above
+- [ ] DOD-§3-2: Parser annotates `unavailable_fields` when columns are all blank/zero
+- [ ] DOD-§3-3: Unit tests cover fallbacks and NA behavior
+
+
+---
+
+## 4) Architecture
+
+**Stack**
+- Next.js (App Router) + Tailwind + shadcn/ui
+- API routes (REST) + Zod validation
+- Postgres + Prisma
+- Clerk for auth
+- Recharts for viz
+
+**Data flow**
+1) Upload CSV → server parses → `shots`
+2) Tag targets/segments → `session_targets`
+3) Score per drill → `scores`, update `skill_history`
+
+**Background jobs**
+- Recompute aggregates when sessions change
+- Nightly monthly review generation
+
+**DoD §4**
+- [ ] Local/dev/prod envs; `.env.example` done
+- [ ] Seed script with fixtures; migrations run
+
+---
+
+## 5) Domain Model (DB & Types)
+
+**Tables (overview)**
+- `users(id, email, created_at)`
+- `drills(id, name, rules_json)`
+- `sessions(id, user_id, drill_id, date, notes, env_json)`
+- `session_targets(id, session_id, start_shot, end_shot, target_yards, aim_line_deg, width_yds)`
+- `shots(...)` as SCHEMA‑002
+- `scores(session_id, drill_id, total_points, normalized_score_0_100, breakdown_json)`
+- `skill_history(user_id, skill_id, date, score, notes)`
+
+**Indexes**
+- `shots(session_id, shot_number)`; `sessions(user_id, date)`
+
+**DoD §5**
+- [ ] Prisma schema committed
+- [ ] ERD exported to `/docs/erd.png`
+
+---
+
+## 6) Import & Session Tagging
+
+**Supported input**
+- FSX Play practice CSVs (variant A/B)
+
+**Upload UX flow**
+- [ ] Drag‑drop CSV → parse preview
+- [ ] Select **Drill template** (loads rules)
+- [ ] Apply **target mapping** by shot ranges
+- [ ] Optional: aim line, fairway width, environment
+- [ ] Preview dispersion; highlight outliers
+- [ ] Save session → run scoring → show summary
+
+**Edge cases**
+- Missing fields; mixed clubs; duplicate shot numbers
+
+**DoD §6**
+- [ ] Idempotent ingestion (hash by file + rows)
+- [ ] Clear error messages and recovery path
+
+---
+
+## 7) Feature Specs (pages)
+
+### 7.1 Today
+**Stories**
+- As a user, I see my suggested drill and quick upload.
+**Acceptance**
+- [ ] Suggestion algorithm based on weakest 2 skills in last 4 weeks
+- [ ] Upload CTA visible
+
+### 7.2 Upload
+**Acceptance**
+- [ ] CSV validation and mapping wizard
+- [ ] Live dispersion preview
+
+### 7.3 Session Detail
+**Acceptance**
+- [ ] Dispersion scatter with ellipse; proximity table; start‑line variance; strike heatmap; window hit‑rate
+- [ ] Download PNG of charts
+
+### 7.4 Trends
+**Acceptance**
+- [ ] Rolling 4‑week medians per skill; PR highlights
+
+### 7.5 Combines
+**Acceptance**
+- [ ] Standardized tests with fixed rules; historical compare
+
+**DoD §7**
+- [ ] Empty/loading/error states designed and implemented for each page
+
+---
+
+## 8) Analytics & Reviews
+
+**Events (examples)**
+- `upload_completed {rows, duration_ms, drill_id}`
+- `session_scored {normalized_score}`
+- `combine_completed {score}`
+
+**Monthly Review**
+- Auto report: weakest skill(s), drills to repeat, PRs, trend snapshots
+
+**DoD §8**
+- [ ] Event dictionary committed; dashboards configured
+
+---
+
+## 9) ADRs & Change Log
+
+**ADR template**
+```
+ADR-###: Title
+Date:
+Context:
+Decision:
+Consequences:
+Alternatives:
+```
+
+**CHANGELOG**
+- Keep `CHANGELOG.md` with semver and migration notes
+
+**DoD §9**
+- [ ] First 3 ADRs added (sign conventions, DB, scoring normalization)
+
+---
+
+## 10) Quality & Testing
+
+**Test types**
+- Formula units (radial error, ellipse, face‑to‑path)
+- Contract tests for CSV variants
+- Visual snapshot tests for charts (tolerances)
+
+**Fixtures**
+- `/fixtures/fsx_sample_a.csv`, `/fixtures/fsx_sample_b.csv`
+
+**DoD §10**
+- [ ] CI pipeline with coverage badge
+
+---
+
+## 11) Security, Privacy, Ops
+
+- Clerk auth; role = owner only
+- Local‑only data by default; backups weekly
+- PII minimal (email only); data export/delete flow
+
+**DoD §11**
+- [ ] `.env.example`; backup/restore tested
+
+---
+
+## 12) Naming & Conventions
+
+- Lateral: +R/−L; angles in degrees
+- File structure: `app/`, `lib/`, `server/`, `components/`, `schemas/`, `tests/`, `fixtures/`
+- Commit types: feat/fix/chore/docs/refactor/test
+- Branches: `feat/*`, `fix/*`
+
+**DoD §12**
+- [ ] Linting/formatting config in repo
+
+---
+
+## 13) Roadmap & Work Plan
+
+**Milestone M0 – Contracts**
+- [ ] SCHEMA‑001,002; DRILL‑001..004; ADR‑001..003
+
+**Milestone M1 – Ingest & Score**
+- [ ] CSV upload, mapping wizard, scoring engine
+
+**Milestone M2 – Visualize**
+- [ ] Session detail charts; trends; combine view
+
+**Milestone M3 – Reviews & Gamification**
+- [ ] Monthly review generator; XP/badges minimal
+
+---
+
+## 14) GitHub integration (lightweight)
+
+**Commit message**: follow pattern in §0
+
+**PR template**
+```
+## Summary
+What changed and why.
+
+## Sections touched
+- §6 Upload, §3 Metrics
+
+## References
+- TASK-014, ADR-003
+
+## Checklists
+- [ ] Contracts updated
+- [ ] Tests added/updated
+- [ ] UI empty/loading/error states
+```
+
+**Issues**
+- Title begins with TASK‑### and references section
+
+---
+
+## 15) LLM Partner (IDE) Setup
+
+**Working prompt snippet**
+```
+You are coding assistant for the FSX Practice App. Only implement work that aligns with /docs/blueprint.md. Before writing code, read the relevant section(s) and schemas. Ask for the section ID if unclear. Follow naming and units conventions. Never change contracts without updating the blueprint and ADRs.
+```
+
+**Usage**
+- Start each task by pasting the relevant schema or section into the IDE chat
+- Require it to output tests against the provided fixtures
+
+---
+
+## 16) Templates (copy/paste)
+
+**User Story**
+```
+As a [user], I want [capability], so that [benefit].
+Acceptance:
+- [ ] ...
+```
+
+**Drill Rules JSON (skeleton)**
+```json
+{
+  "id": "DRILL-XXX",
+  "name": "",
+  "description": "",
+  "distances_yd": [],
+  "shots_per_distance": 3,
+  "scoring": { "rings_ft": [8, 15, 25], "points": [5, 3, 2, 0] },
+  "windows": null,
+  "fairway_width_yd": null,
+  "aim_line_deg": 0
+}
+```
+
+**Session Target Mapping JSON**
+```json
+[
+  { "start_shot": 1, "end_shot": 10, "target_yards": 100, "aim_line_deg": 0, "width_yds": null }
+]
+```
+
+**Test Case**
+```
+Given: target 120 yd, shot carry 114 yd, offline +6 yd
+Then: depth_err = -6, lat_err = +6, radial ≈ 8.49 yd, ring = 25 ft (pass)
+```
+
+**Release Checklist**
+- [ ] Migrations applied
+- [ ] ENV checked
+- [ ] Backups verified
+- [ ] CHANGELOG updated
+
+
+---
+
+## Appendix A — Drill Registry & Templates
+
+**/drills/index.json (example)**
+```json
+{
+  "version": "1.0.0",
+  "drills": [
+    { "id": "DRILL-001", "name": "Wedge Ladder", "path": "./DRILL-001.json", "status": "active", "skills": ["SKILL-01"] },
+    { "id": "DRILL-002", "name": "Approach Combine", "path": "./DRILL-002.json", "status": "active", "skills": ["SKILL-02"] }
+  ]
+}
+```
+
+**/drills/DRILL-XXX.json (fields)**
+```json
+{
+  "id": "DRILL-XXX",
+  "version": "1.0.0",
+  "status": "draft",
+  "name": "",
+  "description": "",
+  "distances_yd": [],
+  "shots_per_distance": 3,
+  "scoring": { "rings_ft": [8, 15, 25], "points": [5, 3, 2, 0] },
+  "windows": null,
+  "fairway_width_yd": null,
+  "aim_line_deg": 0,
+  "notes": ""
+}
+```
+
+**LLM rule:** When adding a drill, the agent **must**: (1) create file from template, (2) append entry to `/drills/index.json`, (3) add tests, (4) update §2 if new skills are referenced.
+
+---
+
+## Appendix B — LLM Update Protocols (Cursor)
+
+### B.1 Add a Drill
+1. Create `DRILL-###.json` from template (§16) and fill fields.
+2. Update `/drills/index.json` with id/name/path/status/skills.
+3. Add unit tests: scoring against `/fixtures/` with expected totals.
+4. Update `CHANGELOG.md` and reference **TASK-###** and **DRILL-###**.
+5. If contracts changed, create `docs/adr/ADR-###.md` and update §2.
+
+**Commit format**
+```
+feat(drills): add DRILL-007 Start-Line 10; Refs: TASK-221, SCHEMA-001; DoD: §2
+```
+
+### B.2 Add a Feature
+1. Update §7 Feature Specs with user stories & acceptance.
+2. Add tasks in §13; open ADR if contracts change.
+3. Implement; update tests; update docs & schemas.
+
+**Guardrails**
+- Do not modify `/schemas/json` without updating Zod, tests, and ADR.
+- Do not remove fields; deprecate via `status` and document migration.
+
+---
+
+## Appendix C — CSV Parsing Rules & Column Map
+
+**Column mapping**
+Provide a JSON map at `/schemas/json/column-map.schema.json` and a runtime map (TS) that normalizes your exact FSX headers (from sample CSV):
+```json
+{
+  "Shot Number": "shot_number",
+  "Club Name": "club",
+  "Club Type": "club_type",
+  "Shot Created Date": "ts",
+  "Ball Speed (mph)": "ball_speed_mph",
+  "Push/Pull (deg L-/R+)": "push_pull_deg",
+  "Launch Angle (deg)": "launch_deg",
+  "Back Spin (rpm)": "backspin_rpm",
+  "Side Spin (rpm L-/R+)": "sidespin_rpm",
+  "Total Spin (rpm)": "spin_rpm",
+  "Carry (yds)": "carry_yds",
+  "Total Distance (yds)": "total_yds",
+  "Offline (yds L-/R+)": "offline_yds",
+  "Peak Height (yds)": "peak_yds",
+  "Descent Angle (deg)": "descent_deg",
+  "Club Speed (mph)": "club_speed_mph",
+  "Club Speed at Impact Location (mph)": "club_speed_at_impact_mph",
+  "Efficiency": "eff_smash",
+  "Angle of Attack (deg)": "aoa_deg",
+  "Club Path (deg out-in-/in-out+)": "club_path_deg",
+  "Face to Target (deg closed-/open+)": "face_to_target_deg",
+  "Lie (deg toe down-/toe up+)": "lie_deg",
+  "Loft (deg)": "loft_deg",
+  "Face Impact Horizontal (mm toe-/heel+)": "impact_h_mm",
+  "Face Impact Vertical (mm low-/high+)": "impact_v_mm",
+  "Closure Rate (deg/sec)": "closure_rate_deg_per_s"
+}
+```
+
+**Idempotency**
+- Session hash = SHA256 of (filename + rowcount + checksum of key columns). Store in `sessions.env_json.session_hash` and reject duplicates unless `force=true`.
+
+**Hardware profiles**
+- Add `/hardware_profiles/gc3.json` with:
+```json
+{
+  "id": "gc3",
+  "name": "Bushnell Launch Pro / GC3",
+  "always_zero_fields": [
+    "face_to_target_deg",
+    "lie_deg",
+    "loft_deg",
+    "impact_h_mm",
+    "impact_v_mm",
+    "closure_rate_deg_per_s"
+  ]
+}
+```
+- Parser merges this with per‑file detection (all‑zero scan) to populate `sessions.env_json.unavailable_fields`.
+
+**Club segmentation**
+- If `club` changes within one upload, show a warning and allow split into multiple sessions.
+
+---
+
+## Appendix D — Targeting & Accuracy Algorithms (Practice Only)
+
+> All accuracy metrics below apply **only to Practice sessions** where targets are explicit and environment is normalized. Round analytics use different models (see Appendix E).
+
+### D.1 Coordinates & Sign
+- Define a target‑relative plane with **Y** = depth **toward** target (yd), **X** = lateral **right positive** (yd).  
+  `depth_err = carry_yds − target_yds`  
+  `lat_err = offline_yds`  
+  `radial_err = sqrt(depth_err^2 + lat_err^2)`
+- **Angle to target**: `theta_err_deg = atan2(lat_err, depth_err) * 180/π` (0° is perfect start along aim line).
+
+### D.2 Dynamic Ring Scoring
+- Baseline rings at 100 yd: **[8 ft, 15 ft, 25 ft]**.
+- Scale with distance using **sqrt scaling** (dispersion tends to grow sub‑linearly):  
+  `ring_ft(distance) = base_ft * sqrt(distance / 100)` (clamp min 6 ft, max 40 ft).
+- Convert `radial_err` (yd) to feet and assign points `[5, 3, 2, 0]` for ≤R1, ≤R2, ≤R3, else.
+
+### D.3 Elliptical Accuracy (depth vs lateral weighting)
+- Many misses are more costly laterally than long/short. Use an **ellipse metric** for scoring and analytics:
+  `elliptical_err = sqrt((depth_err/alpha)^2 + (lat_err/beta)^2)` where `alpha = ring_ft(distance)/3` (ft→yd) and `beta = alpha * lateral_weight` (e.g., `lateral_weight=1.25`).
+- Use `elliptical_err` to break ties inside the same ring and to compute precision metrics.
+
+### D.4 Start‑Line & Curvature Controls
+- **Start‑Line variance**: use `push_pull_deg` (abs) per shot; score bands: ≤0.5° (full), ≤1.0° (half), >1.0° (zero). If missing, infer lateral via `tan(push_pull) * carry` (already defined in §3).
+- **Curvature penalty**: approximate **spin axis** `axis_deg ≈ atan2(sidespin_rpm, backspin_rpm)`; penalize |axis| beyond club‑specific windows. If sidespin/backspin absent, skip.
+
+### D.5 Trajectory & Strike Gates (optional multipliers)
+- **Trajectory window hit** (club‑specific launch/spin range) → multiplier 1.00 if hit, 0.9 if near, 0.8 if miss.
+- **Strike box** (impact H/V window + smash threshold) → multiplier 1.00 if hit else 0.9. Skip if fields Unavailable.
+
+### D.6 Composite Per‑Shot Score (0–100)
+```
+ring_points ∈ {0,2,3,5}
+startline_score ∈ {0,0.5,1.0}
+curvature_score ∈ {0,0.5,1.0}  (skip → 1.0)
+multiplier = trajectory_gate * strike_gate  (defaults 1.0)
+
+composite = 100 * [ w_r*(ring_points/5) + w_s*startline_score + w_c*curvature_score ] * multiplier
+where (w_r,w_s,w_c) default to (0.7,0.2,0.1); configurable per drill.
+```
+
+### D.7 Precision & Bias (session metrics)
+- **Bias vector**: `(mean depth_err, mean lat_err)`; **Precision**: `std(radial_err)` and covariance ellipse (σx, σy, ρ); **Ellipse area** `A = π*σx*σy`.
+- **Robustness**: Winsorize the top/bottom 5% of `radial_err`; flag outliers (>3σ) but do not drop by default.
+
+### D.8 API (AccuracyEngine)
+```
+input: shots[], targets[], drill_rules
+output: per_shot {radial_err, ring, composite, gates}, per_target summary, session summary {bias, precision, ellipse, score_0_100}
+```
+
+---
+
+## Appendix E — Round CSV Mapping & Course Analytics (WIP)
+
+**Purpose**: Round data is evaluated with *outcome* metrics (strokes‑gained flavor), not target rings. This appendix defines the schema and mapping once headers are confirmed.
+
+### E.1 Round Schemas (provisional)
+- `rounds(id, course, date, tees, slope, rating, weather_json)`
+- `round_holes(round_id, hole, par, yardage, score, putts, penalties, fir, gir, approach_dist_yd, approach_lie, proximity_ft)`
+- `round_shots(round_id, hole, shot_index, club, carry_yds, total_yds, offline_yds, start_dir_deg, ball_speed_mph, club_speed_mph, launch_deg, backspin_rpm, sidespin_rpm, landing_state, remaining_dist_yd)`
+
+### E.2 Column mapping (to be filled from your export)
+Create `/schemas/json/round-column-map.schema.json` after header discovery; store the raw→normalized map in the repo. Until then, an importer will:
+1) Dump discovered headers to `/logs/round_headers.json`.
+2) Block ingestion unless the map exists (to prevent silent mis‑maps).
+
+### E.3 Course Analytics (separate engine)
+- **Fairway & Miss Pattern**: FIR %, lateral bias, start‑line variance (driver/tee shots only).
+- **Approach Outcomes**: proximity by bucket (50‑75, 75‑100, …), GIR %, short vs long leave rate.
+- **Short Game & Putting**: up‑and‑down %, 3‑putt rate, make rates by distance.
+- **(Optional) Strokes‑Gained**: If we add baselines later, compute SG off‑the‑tee, approach, short, putting.
+
+**Note**: No practice targeting logic is applied to round data; engines are fully separated.
+
+**Zero/blank handling**
+- Columns all‑zero → mark Unavailable; per‑row zeros allowed but flagged if improbable by club/metric guardrails.
+
+---
+
+
+---
+
+### Change Log (for this document)
+- v0.1: Initial blueprint skeleton
+
