@@ -72,6 +72,39 @@
     "notes": {
       "type": "string",
       "description": "Additional notes or setup instructions"
+    },
+    "quality_gates": {
+      "type": "object",
+      "description": "Optional quality gates for bonus scoring. Each gate references Appendix F quality-gates.json",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": ["tour_benchmark", "scratch_range", "acceptable_range"],
+            "description": "Which range to use from quality-gates.json"
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Bonus weight if gate is passed (e.g., 0.10 = 10% bonus)"
+          },
+          "club_category": {
+            "type": "string",
+            "description": "Club category (wedge, mid_iron, driver) - looked up in quality-gates.json"
+          },
+          "custom_range": {
+            "type": "object",
+            "description": "Optional custom range (overrides library ranges)",
+            "properties": {
+              "min": { "type": "number" },
+              "max": { "type": "number" }
+            }
+          }
+        },
+        "required": ["level", "weight", "club_category"]
+      }
     }
   }
 }

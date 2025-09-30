@@ -1,0 +1,106 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Quality Gate Reference Library",
+  "description": "Club-specific performance ranges for quality bonuses and outlier detection",
+  "version": "1.0.0",
+  "note": "Refs: Blueprint Appendix F",
+  "gates": {
+    "wedge": {
+      "spin_rpm": {
+        "tour_benchmark": { "min": 8500, "max": 10500 },
+        "scratch_range": { "min": 7000, "max": 11000 },
+        "acceptable_range": { "min": 5500, "max": 12000 },
+        "flag_below": 5000,
+        "flag_above": 13000,
+        "description": "Full swing wedge spin - primary contact quality indicator"
+      },
+      "smash": {
+        "tour_benchmark": { "min": 1.08, "max": 1.15 },
+        "scratch_range": { "min": 0.95, "max": 1.12 },
+        "acceptable_range": { "min": 0.88, "max": 1.18 },
+        "flag_below": 0.85,
+        "flag_above": 1.22,
+        "description": "Wedge contact efficiency - centered strikes typically 1.05-1.12"
+      },
+      "height_ratio": {
+        "tour_benchmark": { "min": 0.26, "max": 0.32 },
+        "scratch_range": { "min": 0.22, "max": 0.35 },
+        "acceptable_range": { "min": 0.18, "max": 0.40 },
+        "description": "Peak height / carry distance - standard trajectory only"
+      },
+      "launch_deg": {
+        "outlier_only": true,
+        "flag_below": 18,
+        "flag_above": 42,
+        "description": "Wide range - only flag extreme outliers (skulled/chunked)"
+      }
+    },
+    "mid_iron": {
+      "spin_rpm": {
+        "tour_benchmark": { "min": 6500, "max": 7500 },
+        "scratch_range": { "min": 5800, "max": 8200 },
+        "acceptable_range": { "min": 5000, "max": 9000 },
+        "flag_below": 4500,
+        "flag_above": 10000,
+        "description": "7-iron tour average ~7000 rpm, 8i/9i trend toward 7500-8500"
+      },
+      "smash": {
+        "tour_benchmark": { "min": 1.33, "max": 1.40 },
+        "scratch_range": { "min": 1.28, "max": 1.38 },
+        "acceptable_range": { "min": 1.22, "max": 1.42 },
+        "flag_below": 1.18,
+        "description": "Mid-iron contact efficiency"
+      },
+      "launch_deg": {
+        "outlier_only": true,
+        "flag_below": 12,
+        "flag_above": 28,
+        "description": "Typical 14-22° for 7i - only flag extreme outliers"
+      }
+    },
+    "driver": {
+      "spin_rpm": {
+        "tour_benchmark": { "min": 2200, "max": 2900 },
+        "scratch_range": { "min": 2000, "max": 3200 },
+        "acceptable_range": { "min": 1800, "max": 3600 },
+        "flag_above": 4000,
+        "description": "Low spin = more carry, >3500 rpm = ballooning"
+      },
+      "launch_deg": {
+        "tour_benchmark": { "min": 10, "max": 13 },
+        "scratch_range": { "min": 9, "max": 15 },
+        "acceptable_range": { "min": 7, "max": 17 },
+        "flag_below": 6,
+        "flag_above": 20,
+        "description": "High launch + low spin = optimal distance"
+      },
+      "smash": {
+        "tour_benchmark": { "min": 1.48, "max": 1.52 },
+        "scratch_range": { "min": 1.44, "max": 1.50 },
+        "acceptable_range": { "min": 1.40, "max": 1.52 },
+        "flag_below": 1.35,
+        "flag_above": 1.53,
+        "description": "Maximum efficiency - tour pros consistently 1.48-1.50"
+      }
+    }
+  },
+  "club_category_mapping": {
+    "Dr": "driver",
+    "3w": "fairway_wood",
+    "5w": "fairway_wood",
+    "3h": "hybrid",
+    "4h": "hybrid",
+    "3i": "long_iron",
+    "4i": "long_iron",
+    "5i": "mid_iron",
+    "6i": "mid_iron",
+    "7i": "mid_iron",
+    "8i": "mid_iron",
+    "9i": "mid_iron",
+    "PW": "wedge",
+    "GW": "wedge",
+    "AW": "wedge",
+    "SW": "wedge",
+    "LW": "wedge"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "id": "DRILL-001",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "active",
   "name": "Wedge Ladder",
   "description": "3-5 distances from 60-120 yards, 3-5 balls each. Score by proximity to target using dynamic rings.",
@@ -10,8 +10,20 @@
     "rings_ft": [8, 15, 25],
     "points": [5, 3, 2, 0]
   },
+  "quality_gates": {
+    "spin_rpm": {
+      "level": "scratch_range",
+      "weight": 0.10,
+      "club_category": "wedge"
+    },
+    "smash": {
+      "level": "scratch_range",
+      "weight": 0.05,
+      "club_category": "wedge"
+    }
+  },
   "windows": null,
   "fairway_width_yd": null,
   "aim_line_deg": 0,
-  "notes": "Classic wedge distance control drill. Focus on consistent carry distances and minimizing dispersion."
+  "notes": "Classic wedge distance control drill. Primary score: proximity. Quality bonuses: spin (10%) and smash (5%) for solid contact. Launch angle flagged for extreme outliers only."
 }

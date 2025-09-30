@@ -1,4 +1,4 @@
-# FSX Practice App — Project Blueprint (v0.2.2)
+# FSX Practice App — Project Blueprint (v0.3)
 
 > Single source of truth for scope, decisions, interfaces, and Definition‑of‑Done. Keep this in `/docs/blueprint.md`. All commits and PRs reference section IDs and task IDs from this document.
 
@@ -710,14 +710,231 @@ output: per_shot {radial_err, ring, composite, gates}, per_target summary, sessi
 
 ---
 
-## Appendix E — Round CSV Mapping & Course Analytics
+## Appendix F — Quality Gate Reference Library
 
-**Purpose**: Round data is evaluated with *outcome* metrics (strokes‑gained flavor), not target rings. This appendix defines the schema and export format.
+**Purpose:** Define club-specific "good shot" ranges for optional quality bonuses and outlier detection. Quality gates are **drill-opt-in** and provide bonuses, never penalties. Outliers are flagged for data quality but don't affect scoring (bad shots already score 0 on proximity).
 
-### E.1 Round Schemas (DB)
-- `rounds(id, course, date, tees, slope, rating, weather_json)`
-- `round_holes(round_id, hole, par, yardage, score, putts, penalties, fir, gir, approach_dist_yd, approach_lie, proximity_ft)`
-- `round_shots(round_id, hole, shot_index, club, carry_yd, total_yd, offline_yd, result, ball_speed_mph, club_speed_mph, launch_deg, back_spin_rpm, side_spin_rpm, total_spin_rpm, descent_deg, peak_height_yd, club_speed_impact_mph, smash, aoa_deg, club_path_deg, push_pull_deg, shot_id)`
+### F.1 Philosophy
+
+**Quality Gates (Bonuses):**
+- Spin, smash, height ratio in optimal range → bonus points
+- Missing/unavailable fields → skip gate (no penalty)
+- Used for drills testing specific skills (e.g., "solid contact wedges")
+
+**Outlier Flags (Data Quality):**
+- Extreme values suggest bad contact or data errors
+- Flagged in UI but don't double-penalize score
+- Examples: 5° launch (skulled), <3000 rpm wedge (thin), >4500 rpm driver (pop-up)
+
+### F.2 Wedges (PW/GW/SW/LW - 46°-60°)
+
+**Spin Rate (rpm) - Primary Contact Quality Indicator**
+```json
+{
+  "metric": "spin_rpm",
+  "club_category": "wedge",
+  "tour_benchmark": { "min": 8500, "max": 10500 },
+  "scratch_range": { "min": 7000, "max": 11000 },
+  "acceptable_range": { "min": 5500, "max": 12000 },
+  "flag_below": 5000,
+  "flag_above": 13000,
+  "notes": "Full swing only. Low spin (<5000) indicates thin/fat/bladed contact. Extremely high spin (>12000) suggests unstable contact or excessive shaft lean."
+}
+```
+
+**Smash Factor - Contact Efficiency**
+```json
+{
+  "metric": "smash",
+  "club_category": "wedge",
+  "tour_benchmark": { "min": 1.08, "max": 1.15 },
+  "scratch_range": { "min": 0.95, "max": 1.12 },
+  "acceptable_range": { "min": 0.88, "max": 1.18 },
+  "flag_below": 0.85,
+  "flag_above": 1.22,
+  "notes": "Wedges have lower max smash than longer clubs due to loft. Centered strikes typically 1.05-1.12."
+}
+```
+
+**Peak Height Ratio (peak_height_yd / carry_yd)**
+```json
+{
+  "metric": "height_ratio",
+  "club_category": "wedge",
+  "tour_benchmark": { "min": 0.26, "max": 0.32 },
+  "scratch_range": { "min": 0.22, "max": 0.35 },
+  "acceptable_range": { "min": 0.18, "max": 0.40 },
+  "notes": "Standard trajectory. Punch/flight drills use different ranges. Example: 90 yd carry → 24-28 yd peak is optimal."
+}
+```
+
+**Launch Angle (deg) - Outlier Detection Only**
+```json
+{
+  "metric": "launch_deg",
+  "club_category": "wedge",
+  "outlier_only": true,
+  "flag_below": 18,
+  "flag_above": 42,
+  "notes": "Wide range due to loft variation (46°-60°). Only flag extreme outliers suggesting skulled (<18°) or chunked (>42°) shots. DO NOT use as quality gate."
+}
+```
+
+### F.3 Mid Irons (5i-9i)
+
+**Spin Rate (rpm)**
+```json
+{
+  "metric": "spin_rpm",
+  "club_category": "mid_iron",
+  "tour_benchmark": { "min": 6500, "max": 7500 },
+  "scratch_range": { "min": 5800, "max": 8200 },
+  "acceptable_range": { "min": 5000, "max": 9000 },
+  "flag_below": 4500,
+  "flag_above": 10000,
+  "notes": "7-iron tour average ~7000 rpm. Higher lofts (8i/9i) trend toward 7500-8500."
+}
+```
+
+**Smash Factor**
+```json
+{
+  "metric": "smash",
+  "club_category": "mid_iron",
+  "tour_benchmark": { "min": 1.33, "max": 1.40 },
+  "scratch_range": { "min": 1.28, "max": 1.38 },
+  "acceptable_range": { "min": 1.22, "max": 1.42 },
+  "flag_below": 1.18
+}
+```
+
+**Launch Angle (deg) - Outlier Detection Only**
+```json
+{
+  "metric": "launch_deg",
+  "club_category": "mid_iron",
+  "outlier_only": true,
+  "flag_below": 12,
+  "flag_above": 28,
+  "notes": "Typical range 14-22° for 7i. Only flag extreme outliers."
+}
+```
+
+### F.4 Driver
+
+**Spin Rate (rpm) - Critical for Distance**
+```json
+{
+  "metric": "spin_rpm",
+  "club_category": "driver",
+  "tour_benchmark": { "min": 2200, "max": 2900 },
+  "scratch_range": { "min": 2000, "max": 3200 },
+  "acceptable_range": { "min": 1800, "max": 3600 },
+  "flag_above": 4000,
+  "notes": "Low spin = more carry. >3500 rpm = ballooning/pop-up. Ideal is high launch + low spin."
+}
+```
+
+**Launch Angle (deg) - Optimize with Spin**
+```json
+{
+  "metric": "launch_deg",
+  "club_category": "driver",
+  "tour_benchmark": { "min": 10, "max": 13 },
+  "scratch_range": { "min": 9, "max": 15 },
+  "acceptable_range": { "min": 7, "max": 17 },
+  "flag_below": 6,
+  "flag_above": 20,
+  "notes": "Modern driver optimization: high launch (12-14°) + low spin (2200-2600) = max distance"
+}
+```
+
+**Smash Factor - Max Efficiency**
+```json
+{
+  "metric": "smash",
+  "club_category": "driver",
+  "tour_benchmark": { "min": 1.48, "max": 1.52 },
+  "scratch_range": { "min": 1.44, "max": 1.50 },
+  "acceptable_range": { "min": 1.40, "max": 1.52 },
+  "flag_below": 1.35,
+  "notes": "Driver has highest potential smash. Tour pros consistently 1.48-1.50. >1.52 is physically impossible (data error)."
+}
+```
+
+### F.5 Using Quality Gates in Drills
+
+**Drill definition opts-in to gates:**
+```json
+{
+  "id": "DRILL-001",
+  "name": "Wedge Ladder",
+  "quality_gates": {
+    "spin_rpm": {
+      "level": "scratch",
+      "weight": 0.10,
+      "club_category": "wedge"
+    },
+    "smash": {
+      "level": "scratch",
+      "weight": 0.05,
+      "club_category": "wedge"
+    }
+  }
+}
+```
+
+**Scoring engine:**
+1. Looks up `quality_gates.spin_rpm` in Appendix F reference
+2. Uses `scratch_range` values
+3. If shot spin in range → adds 10% bonus to shot score
+4. If field unavailable → skip (no penalty)
+
+### F.6 Flight-Specific Drills (Advanced)
+
+**"Flight Wedge" drill** - Intentionally low trajectory:
+```json
+{
+  "quality_gates": {
+    "height_ratio": {
+      "custom_range": { "min": 0.15, "max": 0.22 },
+      "weight": 0.15,
+      "description": "Punch/flight trajectory - lower than standard"
+    },
+    "spin_rpm": {
+      "level": "scratch",
+      "weight": 0.05,
+      "club_category": "wedge"
+    }
+  }
+}
+```
+
+**"High Lob" drill** - Maximum height:
+```json
+{
+  "quality_gates": {
+    "height_ratio": {
+      "custom_range": { "min": 0.32, "max": 0.42 },
+      "weight": 0.15,
+      "description": "Maximum height trajectory"
+    }
+  }
+}
+```
+
+### F.7 Implementation Notes
+
+**Quality gate evaluation:**
+- Gates provide **additive bonuses** to ring score
+- Maximum total bonus: +20% (configurable per drill)
+- Formula: `shot_score = ring_score * (1.0 + sum_of_gate_bonuses)`
+
+**Outlier handling:**
+- Flagged shots displayed with ⚠️ icon in UI
+- User can toggle "hide outliers" in analytics
+- Outliers still contribute to score (no filtering by default)
+- Export outlier list for review
 
 ### E.2 Round CSV Format (from fsx_round_export.js)
 **Source**: FSX Play web scraper (`/tools/fsx_round_export.js`) produces normalized CSV with these headers:
@@ -764,4 +981,5 @@ session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot
 - v0.2: Updated Appendix C & E with actual CSV formats from confirmed FSX exports; normalized field names for consistency between practice and round data
 - v0.2.1: Added Docker Compose for local PostgreSQL development; documented environment setup in §4
 - v0.2.2: Updated DoD checkboxes for M0 (complete), M1 (in progress), §5, §6, §11 to reflect implemented features
+- v0.3: Added Appendix F - Quality Gate Reference Library with tour/scratch/acceptable ranges for wedges, irons, driver; established quality gates as bonuses vs outliers as flags
 
