@@ -439,12 +439,14 @@ Alternatives:
 - [x] Docker Compose + PostgreSQL setup
 - [x] Hardware profiles (GC3) defined
 
-**Milestone M1 – Ingest & Score** 🚧 IN PROGRESS
+**Milestone M1 – Ingest & Score** 🚧 IN PROGRESS (80% complete)
 - [x] Practice CSV importer with idempotency
 - [x] Column mapping utilities
+- [x] Scoring engine (ring-based proximity with quality gates)
+- [x] Quality gate reference library (Appendix F)
+- [x] Session target mapping (auto-generated from drill definitions)
+- [x] Drill loader (JSON → database)
 - [ ] Round CSV importer
-- [ ] Scoring engine (ring-based proximity)
-- [ ] Session target mapping
 - [ ] Upload wizard UI (optional - CLI works)
 
 **Milestone M2 – Visualize**
@@ -988,4 +990,5 @@ session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot
 - v0.2.1: Added Docker Compose for local PostgreSQL development; documented environment setup in §4
 - v0.2.2: Updated DoD checkboxes for M0 (complete), M1 (in progress), §5, §6, §11 to reflect implemented features
 - v0.3: Added Appendix F - Quality Gate Reference Library with tour/scratch/acceptable ranges for wedges, irons, driver; established quality gates as bonuses vs outliers as flags
+- v0.3.1: Marked M1 scoring engine complete; documented scoring engine architecture in §4
 
