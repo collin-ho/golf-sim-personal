@@ -331,10 +331,34 @@ docker-compose.yml              ← local PostgreSQL setup
 - [ ] Suggestion algorithm based on weakest 2 skills in last 4 weeks
 - [ ] Upload CTA visible
 
-### 7.2 Upload
+### 7.2 Upload & Mapping Wizard
+**Stories**
+- As a user, I upload a CSV and see a preview of all shots with clubs and metrics
+- As a user, I can select which shots to include (exclude warm-ups or bad data)
+- As a user, I can map shot ranges to drill targets interactively
+- As a user, I see warnings when shot counts don't match drill expectations
+
 **Acceptance**
-- [ ] CSV validation and mapping wizard
-- [ ] Live dispersion preview
+- [ ] CSV file upload with drag-drop or file picker
+- [ ] Preview table showing all shots (shot #, club, carry, offline, spin, flags)
+- [ ] Drill selection dropdown
+- [ ] Interactive shot-to-target mapping:
+  - Auto-detect club groups and suggest shot ranges
+  - Manual override: drag/select to assign shots to targets
+  - Show warnings: "Expected 10 SW shots, found 12" with ability to select
+  - Allow partial mapping (skip targets with no data)
+- [ ] Validation:
+  - Highlight outliers in preview (low spin, extreme launch)
+  - Show club mismatch warnings
+  - Confirm before saving
+- [ ] Live dispersion preview (after mapping)
+- [ ] Save session with user-confirmed target mappings
+
+**Real-World Scenarios:**
+1. **Extra warm-up shots:** CSV has 33 shots, drill expects 30 → select shots 4-33
+2. **Mixed clubs in one file:** CSV has SW + GW only, drill expects LW + SW + GW → map only SW/GW targets
+3. **Multiple files for one combine:** Load 3 separate CSVs for LW, SW, GW → combine into single session
+4. **Wrong club detected:** User can override club assignments
 
 ### 7.3 Session Detail
 **Acceptance**
@@ -450,11 +474,12 @@ Alternatives:
 - [ ] Upload wizard UI (deferred to v1.0 - CLI sufficient for MVP)
 
 **Milestone M2 – Visualize** 🚧 NEXT
-- [ ] Session detail page (§7.3) - dispersion scatter, proximity table
+- [ ] Session detail page (§7.3) - dispersion scatter, proximity table, stats
 - [ ] Sessions list page - view all practice sessions
+- [ ] Upload wizard (§7.2) - interactive CSV upload with shot mapping
 - [ ] Rounds list page - view all rounds
-- [ ] Trends page (§7.4) - rolling 4-week medians
-- [ ] Combines page (§7.5) - historical compare
+- [ ] Trends page (§7.4) - rolling 4-week medians (deferred)
+- [ ] Combines page (§7.5) - historical compare (deferred)
 
 **Milestone M3 – Reviews & Gamification**
 - [ ] Monthly review generator; XP/badges minimal

@@ -14,6 +14,13 @@
       "path": "./DRILL-002.json",
       "status": "draft",
       "skills": ["SKILL-02"]
+    },
+    {
+      "id": "DRILL-003",
+      "name": "Wedge Control Combine",
+      "path": "./DRILL-003.json",
+      "status": "active",
+      "skills": ["SKILL-01"]
     }
   ]
 }
