@@ -16,6 +16,8 @@
     "test:watch": "vitest",
     "import:practice": "tsx scripts/import-practice.ts",
     "import:round": "tsx scripts/import-round.ts",
+    "score:session": "tsx scripts/score-session.ts",
+    "load:drills": "tsx scripts/load-drills.ts",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

@@ -254,6 +254,12 @@ docker-compose.yml              ← local PostgreSQL setup
 2) Tag targets/segments → `session_targets`
 3) Score per drill → `scores`, update `skill_history`
 
+**Scoring Engine Architecture**
+- `/lib/scoring/accuracy.ts` - Radial error calculation, ring assignment with √ scaling
+- `/lib/scoring/quality-gates.ts` - Quality gate evaluation vs. Appendix F reference
+- `/lib/scoring/outliers.ts` - Outlier detection and flagging
+- `/lib/scoring/scoring-engine.ts` - Main orchestrator (inputs: shots + targets + drill)
+
 **Background jobs**
 - Recompute aggregates when sessions change
 - Nightly monthly review generation
