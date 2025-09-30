@@ -17,7 +17,9 @@ export const zRoundShot = z.object({
   
   // Shot identifiers
   shot: z.number().int().positive(),
-  shot_id: z.string().nullable().optional(),
+  shot_id: z.union([z.string(), z.number()]).nullable().optional().transform(val => 
+    val === null || val === undefined || val === '' ? null : String(val)
+  ),
   
   // Club & result
   club: z.string(),
