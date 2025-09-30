@@ -1,4 +1,4 @@
-# FSX Practice App — Project Blueprint (v0.3)
+# FSX Practice App — Project Blueprint (v0.4)
 
 > Single source of truth for scope, decisions, interfaces, and Definition‑of‑Done. Keep this in `/docs/blueprint.md`. All commits and PRs reference section IDs and task IDs from this document.
 
@@ -973,6 +973,110 @@ output: per_shot {radial_err, ring, composite, gates}, per_target summary, sessi
 - Outliers still contribute to score (no filtering by default)
 - Export outlier list for review
 
+---
+
+## Appendix G — Scoring Calibration & Handicap-Based Difficulty
+
+**Status:** Planned (not yet implemented)  
+**Issue:** Current ring sizes (8/15/25 ft at 100 yd) are calibrated to tour-level performance, making scratch/mid-handicap scores appear artificially low even with excellent execution.
+
+### G.1 The Calibration Problem
+
+**Example from baseline testing (6 handicap golfer):**
+- Radial precision: 7.7 yd (excellent for skill level)
+- Depth bias: -3.5 yd (nearly perfect)
+- Lateral bias: -0.5 yd (straight)
+- **Score: 47.3/100** ← Feels like failing despite solid performance
+
+**Root cause:** Ring sizes optimized for tour pros (6-8 yd typical precision)
+
+**Current rings (at 100 yd):**
+- Ring 1: ≤ 8 ft (2.7 yd) → 5 pts
+- Ring 2: ≤ 15 ft (5 yd) → 3 pts
+- Ring 3: ≤ 25 ft (8.3 yd) → 2 pts
+- Outside: > 8.3 yd → 0 pts
+
+**Result:** Most shots from scratch golfers fall in Ring 3 or outside, despite above-average performance for their skill level.
+
+### G.2 Proposed Solution: Handicap-Based Ring Scaling (Approved Approach)
+
+**Decision:** Implement skill-level ring presets based on handicap index. User sets handicap in profile, drills automatically scale rings appropriately.
+
+**Ring size multipliers by handicap:**
+```json
+{
+  "handicap_tiers": [
+    { "tier": "tour_pro", "hdcp_max": -2, "multiplier": 1.0 },
+    { "tier": "plus_handicap", "hdcp_min": -1, "hdcp_max": 0, "multiplier": 1.15 },
+    { "tier": "scratch", "hdcp_min": 0, "hdcp_max": 2, "multiplier": 1.3 },
+    { "tier": "low_single", "hdcp_min": 3, "hdcp_max": 5, "multiplier": 1.5 },
+    { "tier": "mid_single", "hdcp_min": 6, "hdcp_max": 9, "multiplier": 1.7 },
+    { "tier": "bogey", "hdcp_min": 10, "hdcp_max": 18, "multiplier": 2.2 },
+    { "tier": "high_handicap", "hdcp_min": 19, "multiplier": 2.8 }
+  ]
+}
+```
+
+**Scoring formula:**
+```
+ring_ft(distance, handicap) = base_ft * sqrt(distance / 100) * handicap_multiplier
+```
+
+### G.3 Dispersion Benchmarks by Handicap (Research Needed)
+
+**Estimated radial precision (100 yd wedge):**
+- Tour pros: 6-8 yd
+- Plus handicap: 9-12 yd
+- Scratch (0-2): 12-15 yd
+- Low single (3-5): 15-18 yd
+- Mid single (6-9): 18-22 yd
+- Bogey (10-18): 22-30 yd
+- High (19+): 30-40+ yd
+
+**Sources to validate:**
+- TrackMan Combine percentile data
+- Pelz Short Game Bible dispersion research
+- Decade Golf scoring system benchmarks
+- Lou Stagner / Scott Fawcett analytics
+- Arccos/Shot Scope aggregate player data
+
+**Action:** Create TASK for researching and validating these ranges.
+
+### G.4 Implementation Plan (Future ADR Required)
+
+**Phase 1: Research**
+- Validate dispersion benchmarks by handicap tier
+- Test multipliers with real session data
+- Compare to industry scoring systems
+
+**Phase 2: Schema Updates**
+- Add `handicap_index` to User model
+- Add optional `difficulty_tier` to Drill (override user handicap)
+- Create difficulty settings in user profile
+
+**Phase 3: Engine Updates**
+- Update scoring engine to apply handicap multipliers
+- Re-score existing sessions with new calibration
+- Maintain both "raw" (tour) and "calibrated" (handicap-adjusted) scores
+
+**Phase 4: UI Communication**
+- Display difficulty level: "Scored at: Mid-Single (6 HDCP)"
+- Settings page to adjust handicap
+- Toggle between tour-level and handicap-adjusted scores
+
+### G.5 Interim Solution (Current State)
+
+**No code changes for now:**
+- Scores remain at tour-level difficulty
+- Understood that <50 scores are expected for non-tour players
+- UI will communicate: "⚠️ Currently scored at Tour Pro difficulty"
+
+**When implemented:**
+- Existing sessions can be recalculated
+- Historical tracking of both scoring methods
+
+---
+
 ### E.2 Round CSV Format (from fsx_round_export.js)
 **Source**: FSX Play web scraper (`/tools/fsx_round_export.js`) produces normalized CSV with these headers:
 
@@ -1020,4 +1124,5 @@ session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot
 - v0.2.2: Updated DoD checkboxes for M0 (complete), M1 (in progress), §5, §6, §11 to reflect implemented features
 - v0.3: Added Appendix F - Quality Gate Reference Library with tour/scratch/acceptable ranges for wedges, irons, driver; established quality gates as bonuses vs outliers as flags
 - v0.3.1: Marked M1 scoring engine complete; documented scoring engine architecture in §4
+- v0.4: Added Appendix G - Scoring Calibration & Handicap-Based Difficulty; documented ring scaling issue and proposed handicap-tier solution; expanded §7.2 upload wizard requirements with real-world scenarios
 
