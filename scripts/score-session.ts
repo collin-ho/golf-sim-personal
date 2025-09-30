@@ -102,31 +102,78 @@ async function scoringMain() {
   // Check for targets
   if (session.targets.length === 0) {
     console.log('⚠️  No targets defined for this session!');
-    console.log('   Creating default targets from drill distances...\n');
+    console.log('   Creating targets from drill definition and club mapping...\n');
 
-    // Auto-create targets from drill definition
-    const shots_per_distance = drillRules.shots_per_distance;
-    const total_shots = session.shots.length;
-    let shot_index = 1;
-    let distance_index = 0;
+    // FIXED CLUB-TO-TARGET MAPPING per drill definition
+    // This drill has FIXED targets - we're testing CONTROL at specific distances
+    // NOT finding "nearest target" - that would reward bad shots!
+    const clubToTargetMap: Record<string, number> = {
+      'LW': 80,   // LW MUST hit 80 yd target
+      'SW': 100,  // SW MUST hit 100 yd target  
+      'GW': 115,  // GW MUST hit 115 yd target
+    };
 
-    while (shot_index <= total_shots) {
-      const distance = drillRules.distances_yd[distance_index % drillRules.distances_yd.length];
-      const end_shot = Math.min(shot_index + shots_per_distance - 1, total_shots);
+    // Group shots by club type from CSV data
+    const clubGroups = new Map<string, typeof session.shots>();
+    
+    for (const shot of session.shots) {
+      const club = shot.club || 'Unknown';
+      if (!clubGroups.has(club)) {
+        clubGroups.set(club, []);
+      }
+      clubGroups.get(club)!.push(shot);
+    }
+
+    console.log(`   Found ${clubGroups.size} club types in session:`);
+    for (const [club, shots] of clubGroups.entries()) {
+      const avgCarry = shots.reduce((sum, s) => sum + s.carryYd, 0) / shots.length;
+      const targetYd = clubToTargetMap[club];
+      console.log(`   - ${club}: ${shots.length} shots, avg carry ${avgCarry.toFixed(1)} yd → target ${targetYd || 'UNMAPPED'} yd`);
+    }
+
+    // Create session_targets based on club groupings
+    const targetAssignments: Array<{
+      club: string;
+      shots: typeof session.shots;
+      targetYd: number;
+    }> = [];
+
+    for (const [club, shots] of clubGroups.entries()) {
+      const targetYd = clubToTargetMap[club];
+      
+      if (!targetYd) {
+        console.warn(`   ⚠️  Warning: Club ${club} not in drill definition, skipping`);
+        continue;
+      }
+
+      targetAssignments.push({
+        club,
+        shots,
+        targetYd,
+      });
+    }
+
+    // Sort by target distance (ascending) for logical ordering
+    targetAssignments.sort((a, b) => a.targetYd - b.targetYd);
+
+    // Create session_targets based on actual shot numbers for each club
+    console.log('\n   Creating targets (measures CONTROL - deviation from intended target):');
+    for (const assignment of targetAssignments) {
+      const shotNumbers = assignment.shots.map(s => s.shotNumber).sort((a, b) => a - b);
+      const startShot = Math.min(...shotNumbers);
+      const endShot = Math.max(...shotNumbers);
 
       await prisma.sessionTarget.create({
         data: {
           sessionId: session.id,
-          startShot: shot_index,
-          endShot: end_shot,
-          targetYd: distance,
+          startShot,
+          endShot,
+          targetYd: assignment.targetYd,
           aimLineDeg: drillRules.aim_line_deg || 0,
         },
       });
-      console.log(`   ✅ Created target: shots ${shot_index}-${end_shot} → ${distance} yd`);
       
-      shot_index = end_shot + 1;
-      distance_index++;
+      console.log(`   ✅ ${assignment.club}: shots ${startShot}-${endShot} → ${assignment.targetYd} yd target (FIXED)`);
     }
 
     // Reload session with new targets

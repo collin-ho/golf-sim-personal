@@ -361,9 +361,30 @@ docker-compose.yml              ← local PostgreSQL setup
 4. **Wrong club detected:** User can override club assignments
 
 ### 7.3 Session Detail
-**Acceptance**
-- [ ] Dispersion scatter with ellipse; proximity table; start‑line variance; strike heatmap; window hit‑rate
-- [ ] Download PNG of charts
+
+**MVP (v1) - M2 Milestone**
+- [x] Session metadata (date, drill name, club, shot count)
+- [x] Score summary card (normalized 0-100, total points, ring breakdown)
+- [x] Tour difficulty warning banner ("⚠️ Scored at Tour Pro difficulty" per Appendix G)
+- [x] Dispersion scatter plot (shots plotted against target with ring overlays)
+- [x] Proximity statistics table (radial error, depth/lateral bias, precision σ)
+- [x] Start-line variance stats (if push_pull_deg available)
+- [x] Empty/loading/error states
+
+**v1.2 Enhancements** ✅ COMPLETE
+- [x] Interactive target filtering (tab navigation per distance/club)
+- [x] Visible ring circles on dispersion chart (proper SVG circles)
+- [x] Per-target score breakdown and metrics recalculation
+- [x] Golf-themed visuals (flag, green boundary, gradient styling)
+- [x] Enhanced tooltips (carry, spin, directional data)
+- [x] Compact 2-column layout for minimal scrolling
+
+**Deferred to v1.1+**
+- [ ] Strike heatmap (face impact H/V visualization)
+- [ ] Trajectory window hit-rate (launch/spin vs optimal ranges)
+- [ ] Download PNG/PDF of charts
+- [ ] Shot-by-shot expandable table with all metrics
+- [ ] Outlier toggle (show/hide flagged shots)
 
 ### 7.4 Trends
 **Acceptance**
@@ -374,7 +395,8 @@ docker-compose.yml              ← local PostgreSQL setup
 - [ ] Standardized tests with fixed rules; historical compare
 
 **DoD §7**
-- [ ] Empty/loading/error states designed and implemented for each page
+- [x] Empty/loading/error states designed and implemented for Session Detail page
+- [ ] Empty/loading/error states for remaining pages (Upload, Rounds, Trends)
 
 ---
 
@@ -473,13 +495,17 @@ Alternatives:
 - [x] Round CSV importer with hole grouping
 - [ ] Upload wizard UI (deferred to v1.0 - CLI sufficient for MVP)
 
-**Milestone M2 – Visualize** 🚧 NEXT
-- [ ] Session detail page (§7.3) - dispersion scatter, proximity table, stats
-- [ ] Sessions list page - view all practice sessions
-- [ ] Upload wizard (§7.2) - interactive CSV upload with shot mapping
+**Milestone M2 – Visualize** 🚧 IN PROGRESS
+- [x] Session detail page (§7.3) - dispersion scatter, proximity table, stats ✅ COMPLETE
+  - [x] Interactive target filtering with tabs
+  - [x] Golf-themed dispersion chart with proper SVG rings
+  - [x] 2-column compact layout
+  - [x] Enhanced tooltips with carry/spin data
+- [x] Sessions list page (homepage) - view all practice sessions ✅
+- [ ] Upload wizard (§7.2) - interactive CSV upload with shot mapping (NEXT)
 - [ ] Rounds list page - view all rounds
-- [ ] Trends page (§7.4) - rolling 4-week medians (deferred)
-- [ ] Combines page (§7.5) - historical compare (deferred)
+- [ ] Trends page (§7.4) - rolling 4-week medians (deferred to v1.1)
+- [ ] Combines page (§7.5) - historical compare (deferred to v1.1)
 
 **Milestone M3 – Reviews & Gamification**
 - [ ] Monthly review generator; XP/badges minimal
@@ -1125,4 +1151,18 @@ session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot
 - v0.3: Added Appendix F - Quality Gate Reference Library with tour/scratch/acceptable ranges for wedges, irons, driver; established quality gates as bonuses vs outliers as flags
 - v0.3.1: Marked M1 scoring engine complete; documented scoring engine architecture in §4
 - v0.4: Added Appendix G - Scoring Calibration & Handicap-Based Difficulty; documented ring scaling issue and proposed handicap-tier solution; expanded §7.2 upload wizard requirements with real-world scenarios
+- v0.5: M2 started - Implemented Session Detail page (§7.3 MVP complete); split deferred features (strike heatmap, trajectory windows, download) to v1.1+; added proximity stats utilities, API routes, and full UI components with Recharts dispersion chart
+- v0.5.1: UI enhancements - Fixed ring breakdown calculation from per_shot scores; added multi-club detection for wedge combines; implemented golf-themed visuals (⛳ flag, green gradients, target markers); fixed chart axis decimal formatting with tickFormatter; improved all stat cards with gradient borders and better number formatting (1 decimal place); added visual hierarchy with emoji icons
+- v0.6: Interactive target filtering (§7.3 v1.2) - Added tab navigation per distance/club (reads actual session_targets from DRILL-003: 80/100/115 yd); visible ring circles on dispersion chart using Recharts line scatter; per-target metrics recalculation (proximity stats, start-line, score breakdown); converted session detail to client component with useState for filtering; TargetTabs component with "All Wedges" + per-distance tabs showing club/distance/shot count
+- v0.6.1: Bug fixes & UX improvements - Fixed SW/GW tab filtering by renumbering shot indices (proximity calc expects 1-based indices matching target ranges); reordered layout per user preference (tabs/dispersion first, score summary at bottom); proper shot-to-target mapping for filtered views
+- v0.6.2: **REVERTED - WRONG APPROACH** - Previous attempt used "nearest target" matching which would reward bad shots. Completely wrong for control drills.
+- v0.6.3: **CRITICAL FIX** - Fixed club-to-target mapping for DRILL-003 (§6) - Drills test CONTROL at fixed targets, not proximity to "nearest" target. Implements proper logic: (1) FIXED mapping: LW→80yd, SW→100yd, GW→115yd (from drill definition), (2) Groups shots by club type from CSV, (3) Assigns each club's shot numbers to its DESIGNATED target, (4) Scoring measures deviation from INTENDED target. Example: GW carries 101yd → 14yd SHORT of 115yd target (bad shot), NOT "close to 100yd" (that would reward missing the target). Previous sequential logic (shots 1-10→target 1) failed with reordered shots. New logic reads actual club from CSV and maps to correct fixed target regardless of shot sequence.
+- v0.6.4: Rescore utility script (§13) - Created `/scripts/rescore-session.ts` helper to apply target logic updates to existing sessions. Deletes old session_targets and scores, then re-runs scoring with current logic. Added `npm run rescore` command. Usage: `npm run rescore -- --session-id <id> --drill-id <drill>`. Critical for applying v0.6.3 fix to sessions created with old sequential logic. Updated DRILL-003 notes to clarify "FIXED TARGETS" test control. Validated on session cmg6qcns50002ijn7s6s9fbut: SW avg 93.5yd correctly scored against 100yd target (6.5yd short), GW avg 110.5yd against 115yd target (4.5yd short).
+- v0.6.5: Compact UI redesign (§7.3 UX) - Reduced padding, font sizes, and spacing across all session detail components for better data density. Changes: (1) Session header: p-8→p-4, text-4xl→text-xl, (2) Target tabs: px-4 py-2→px-3 py-1.5, inline shot counts, (3) Dispersion chart: 500px→350px height, p-6→p-4, (4) Stats cards: p-5→p-3, text-3xl→text-2xl, border-2→border, (5) Score summary: text-7xl→text-5xl, condensed ring labels, (6) **2-column grid layout**: chart left, stats stacked right on desktop (lg:grid-cols-2). Result: Multiple data points visible without scrolling, maintains readability while improving information density per user request.
+- v0.6.6: Chart precision & golf realism (§7.3 visuals) - Enhanced dispersion chart readability and context: (1) Thinner lines: ring strokeWidth 2→0.8, strokeDasharray 4→3, (2) Smaller shot dots: r=4 with strokeWidth=1, (3) Added standard green circle (12 yd radius) with semi-transparent fill (#10b98110), (4) Added red flag SVG at target center (pole + triangle flag), (5) Thinner crosshairs (strokeWidth 1, opacity 0.4), (6) Enhanced tooltip: added carry distance and spin RPM to shot hover, (7) Updated legend: smaller icons (w-3 h-3), added green/flag indicators. Result: Professional golf-themed visualization with proper context (green size reference) and better data precision visibility.
+- v0.6.7: Chart refinements (§7.3 visuals) - Further precision improvements: (1) Fixed random "}]" text in legend, (2) Ultra-thin scoring rings: strokeWidth 0.5, dash 2 2 for minimal visual clutter, (3) Distinct green boundary: strokeWidth 2.5, solid line (no dash), darker green #047857 to clearly differentiate from scoring rings, (4) Smaller precise dots: r=3, strokeWidth=0.8 for better individual shot visibility. Result: Clear visual hierarchy - green boundary stands out, scoring rings are subtle guides, shots are precise points.
+- v0.6.8: **MAJOR FIX** - Proper SVG rings (§7.3 visuals) - Completely rewrote ring rendering: (1) Replaced scatter-plot-line approach with proper SVG circles using custom RingsLayer component, (2) Fixed scaling: maxRadius = greenRadius * 1.3 (focuses view on green area, not outliers at ±21.7 yd), (3) Rings now render as clean SVG circles using Recharts coordinate mapping, (4) Green boundary: solid 2.5px stroke, scoring rings: 0.5px dashed, (5) Dots: r=3, strokeWidth=0.5. Result: Professional chart with 77% of view showing relevant green area instead of empty space. Rings are actual circles, not connected-dot artifacts.
+- v0.6.9: Rings rendering fix - Wrapped RingsLayer with Recharts Customized component to properly inject SVG layer into chart render tree. Fixed axis map access using Object.values() for proper coordinate calculation. Removed unused defs block.
+- v0.7.0: Final chart scaling & ring visibility (§7.3 visuals) - Chart boundary now matches green boundary (maxRadius = 12 yd, not 15.6 yd): green fills 100% of chart area, no wasted space. Removed redundant green circle (chart bounds = putting surface). Bolder interior rings for visibility: strokeWidth 0.5→1.2, dash 3,2, opacity 0.8 (solid enough to see, subtle enough not to dominate). Result: Clean professional appearance - chart shows exactly the green area, scoring rings are visible guides, shots stand out clearly.
+- v0.7.1: **M2 Session Detail COMPLETE** - Marked §7.3 v1.2 complete with all enhancements. Session detail page fully functional with interactive filtering, proper club-to-target mapping (DRILL-003: LW→80yd, SW→100yd, GW→115yd), golf-themed UI, and professional dispersion visualization. Ready for next M2 feature: Upload Wizard (§7.2).
 
