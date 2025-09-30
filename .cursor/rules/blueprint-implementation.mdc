@@ -1,0 +1,14 @@
+---
+alwaysApply: true
+---
+// Before making any implementation or code changes, you must consult both /docs/blueprint.md and /docs/cursor_implementation_manual_v_0.md. 
+// These documents define the authoritative contracts, conventions, and workflow for this project. 
+// Do not rely on memory or assumptions—always reference the current versions of these files to ensure your work aligns with the project's standards and process.
+description: |
+  This rule enforces that all implementation or code changes must be preceded by consulting both /docs/blueprint.md and /docs/cursor_implementation_manual_v_0.md. These documents are the authoritative sources for contracts, conventions, and workflow. This ensures all work aligns with the latest project standards and avoids errors from outdated assumptions.
+
+autoAttach:
+  - file: /docs/blueprint.md
+    reason: "Defines the project's core contracts and conventions."
+  - file: /docs/cursor_implementation_manual_v_0.md
+    reason: "Specifies the implementation workflow and required procedures."

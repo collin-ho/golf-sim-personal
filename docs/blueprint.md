@@ -1,4 +1,4 @@
-# FSX Practice App — Project Blueprint (v0.1)
+# FSX Practice App — Project Blueprint (v0.2.1)
 
 > Single source of truth for scope, decisions, interfaces, and Definition‑of‑Done. Keep this in `/docs/blueprint.md`. All commits and PRs reference section IDs and task IDs from this document.
 
@@ -42,8 +42,14 @@ Examples:
 /drills/index.json              ← registry of all drills
 /schemas/json/*.schema.json     ← JSON Schemas (shots, session_targets, drill_rules)
 /schemas/zod/*.ts               ← Zod equivalents used at runtime
-/fixtures/*.csv                 ← sample FSX exports
+/fixtures/practice/*.csv        ← practice session CSVs
+/fixtures/rounds/*.csv          ← round CSVs
+/hardware_profiles/*.json       ← launch monitor configs (e.g., gc3.json)
 /tests/*.spec.ts                ← unit/contract tests
+/prisma/schema.prisma           ← database schema
+docker-compose.yml              ← local PostgreSQL setup
+.env.example                    ← environment template
+.env                            ← local config (gitignored)
 ```
 
 **Registries**
@@ -139,16 +145,16 @@ Examples:
 **Units & sign conventions**
 - Distances: yards. Angles: degrees. Spin: rpm. Time: ISO 8601 UTC.
 - Lateral/Offline: **+R / −L** (FSX header shows `L-/R+`). Push/Pull (start dir): **+R / −L**.
-- **Peak height**: FSX provides `Peak Height (yds)`; we store `peak_yds` (convert to ft only for display if needed).
+- **Peak height**: FSX provides `Peak Height (yds)`; we store as `peak_height_yd` in yards (convert to ft only for display if needed).
 
 **Key derived metrics**
-- Depth error: `depth_err = carry_yds − target_yds`
-- Lateral error: `lat_err = offline_yds`
+- Depth error: `depth_err = carry_yd − target_yd`
+- Lateral error: `lat_err = offline_yd`
 - Radial error: `sqrt(depth_err^2 + lat_err^2)`
 - Bias vector (mean depth_err, mean lat_err); Precision (stddev of radial, or covariance ellipse area)
-- Face‑to‑Path: `face_to_target − club_path` (degrees)
+- Face‑to‑Path: `face_to_target_deg − club_path_deg` (degrees)
 - Trajectory window hit: launch/spin between [min,max] for club
-- Strike hit: impact H/V within rectangle AND smash ≥ threshold
+- Strike hit: face impact H/V within rectangle AND smash ≥ threshold
 
 **Validation**
 - Angle bounds: −20°..+20° typical; clip/outlier flags beyond
@@ -164,19 +170,20 @@ Examples:
   "ball_speed_mph": 120.4,
   "club_speed_mph": 84.3,
   "launch_deg": 26.1,
-  "spin_rpm": 8500,
-  "sidespin_rpm": -120,
-  "carry_yds": 115.2,
-  "total_yds": 118.9,
-  "offline_yds": -6.4,
-  "peak_ft": 87,
+  "total_spin_rpm": 8500,
+  "side_spin_rpm": -120,
+  "back_spin_rpm": 8450,
+  "carry_yd": 115.2,
+  "total_yd": 118.9,
+  "offline_yd": -6.4,
+  "peak_height_yd": 29.0,
   "descent_deg": 45.0,
   "aoa_deg": -5.2,
   "club_path_deg": -1.0,
   "face_to_target_deg": 0.5,
-  "impact_h_mm": -3,
-  "impact_v_mm": 4,
-  "eff_smash": 1.43,
+  "face_impact_h_mm": -3,
+  "face_impact_v_mm": 4,
+  "smash": 1.43,
   "ts": "2025-09-28T17:24:31Z"
 }
 ```
@@ -228,6 +235,20 @@ Examples:
 - Clerk for auth
 - Recharts for viz
 
+**Development Environment**
+- **Local Database:** Docker Compose with PostgreSQL 16 Alpine
+  - Container: `fsx-practice-db`
+  - Database: `fsx_practice`
+  - Port: `5432`
+  - Credentials: `fsx_user` / `fsx_dev_password`
+  - Persistent volume: `postgres_data`
+- **Database Tools:** Prisma Studio (visual DB browser at `localhost:5555`)
+- **Configuration:** `/docker-compose.yml` + `.env` files
+
+**Deployment Options**
+- Production: Vercel Postgres, Supabase, or any PostgreSQL provider
+- Staging: Same as local (Docker) or cloud provider
+
 **Data flow**
 1) Upload CSV → server parses → `shots`
 2) Tag targets/segments → `session_targets`
@@ -238,7 +259,8 @@ Examples:
 - Nightly monthly review generation
 
 **DoD §4**
-- [ ] Local/dev/prod envs; `.env.example` done
+- [x] Local/dev/prod envs; `.env.example` done
+- [x] Docker Compose setup for local Postgres
 - [ ] Seed script with fixtures; migrations run
 
 ---
@@ -553,8 +575,8 @@ feat(drills): add DRILL-007 Start-Line 10; Refs: TASK-221, SCHEMA-001; DoD: §2
 
 ## Appendix C — CSV Parsing Rules & Column Map
 
-**Column mapping**
-Provide a JSON map at `/schemas/json/column-map.schema.json` and a runtime map (TS) that normalizes your exact FSX headers (from sample CSV):
+**Column mapping (Practice CSV)**
+Provide a JSON map at `/schemas/json/practice-column-map.json` that normalizes FSX practice session export headers to consistent field names:
 ```json
 {
   "Shot Number": "shot_number",
@@ -564,27 +586,29 @@ Provide a JSON map at `/schemas/json/column-map.schema.json` and a runtime map (
   "Ball Speed (mph)": "ball_speed_mph",
   "Push/Pull (deg L-/R+)": "push_pull_deg",
   "Launch Angle (deg)": "launch_deg",
-  "Back Spin (rpm)": "backspin_rpm",
-  "Side Spin (rpm L-/R+)": "sidespin_rpm",
-  "Total Spin (rpm)": "spin_rpm",
-  "Carry (yds)": "carry_yds",
-  "Total Distance (yds)": "total_yds",
-  "Offline (yds L-/R+)": "offline_yds",
-  "Peak Height (yds)": "peak_yds",
+  "Back Spin (rpm)": "back_spin_rpm",
+  "Side Spin (rpm L-/R+)": "side_spin_rpm",
+  "Total Spin (rpm)": "total_spin_rpm",
+  "Carry (yds)": "carry_yd",
+  "Total Distance (yds)": "total_yd",
+  "Offline (yds L-/R+)": "offline_yd",
+  "Peak Height (yds)": "peak_height_yd",
   "Descent Angle (deg)": "descent_deg",
   "Club Speed (mph)": "club_speed_mph",
-  "Club Speed at Impact Location (mph)": "club_speed_at_impact_mph",
-  "Efficiency": "eff_smash",
+  "Club Speed at Impact Location (mph)": "club_speed_impact_mph",
+  "Efficiency": "smash",
   "Angle of Attack (deg)": "aoa_deg",
   "Club Path (deg out-in-/in-out+)": "club_path_deg",
   "Face to Target (deg closed-/open+)": "face_to_target_deg",
   "Lie (deg toe down-/toe up+)": "lie_deg",
   "Loft (deg)": "loft_deg",
-  "Face Impact Horizontal (mm toe-/heel+)": "impact_h_mm",
-  "Face Impact Vertical (mm low-/high+)": "impact_v_mm",
-  "Closure Rate (deg/sec)": "closure_rate_deg_per_s"
+  "Face Impact Horizontal (mm toe-/heel+)": "face_impact_h_mm",
+  "Face Impact Vertical (mm low-/high+)": "face_impact_v_mm",
+  "Closure Rate (deg/sec)": "closure_rate_dps"
 }
 ```
+
+**Note**: These exact headers are from confirmed FSX Play practice session CSV exports. Field names normalized to match round export format for consistency.
 
 **Idempotency**
 - Session hash = SHA256 of (filename + rowcount + checksum of key columns). Store in `sessions.env_json.session_hash` and reject duplicates unless `force=true`.
@@ -599,9 +623,9 @@ Provide a JSON map at `/schemas/json/column-map.schema.json` and a runtime map (
     "face_to_target_deg",
     "lie_deg",
     "loft_deg",
-    "impact_h_mm",
-    "impact_v_mm",
-    "closure_rate_deg_per_s"
+    "face_impact_h_mm",
+    "face_impact_v_mm",
+    "closure_rate_dps"
   ]
 }
 ```
@@ -618,8 +642,8 @@ Provide a JSON map at `/schemas/json/column-map.schema.json` and a runtime map (
 
 ### D.1 Coordinates & Sign
 - Define a target‑relative plane with **Y** = depth **toward** target (yd), **X** = lateral **right positive** (yd).  
-  `depth_err = carry_yds − target_yds`  
-  `lat_err = offline_yds`  
+  `depth_err = carry_yd − target_yd`  
+  `lat_err = offline_yd`  
   `radial_err = sqrt(depth_err^2 + lat_err^2)`
 - **Angle to target**: `theta_err_deg = atan2(lat_err, depth_err) * 180/π` (0° is perfect start along aim line).
 
@@ -665,19 +689,36 @@ output: per_shot {radial_err, ring, composite, gates}, per_target summary, sessi
 
 ---
 
-## Appendix E — Round CSV Mapping & Course Analytics (WIP)
+## Appendix E — Round CSV Mapping & Course Analytics
 
-**Purpose**: Round data is evaluated with *outcome* metrics (strokes‑gained flavor), not target rings. This appendix defines the schema and mapping once headers are confirmed.
+**Purpose**: Round data is evaluated with *outcome* metrics (strokes‑gained flavor), not target rings. This appendix defines the schema and export format.
 
-### E.1 Round Schemas (provisional)
+### E.1 Round Schemas (DB)
 - `rounds(id, course, date, tees, slope, rating, weather_json)`
 - `round_holes(round_id, hole, par, yardage, score, putts, penalties, fir, gir, approach_dist_yd, approach_lie, proximity_ft)`
-- `round_shots(round_id, hole, shot_index, club, carry_yds, total_yds, offline_yds, start_dir_deg, ball_speed_mph, club_speed_mph, launch_deg, backspin_rpm, sidespin_rpm, landing_state, remaining_dist_yd)`
+- `round_shots(round_id, hole, shot_index, club, carry_yd, total_yd, offline_yd, result, ball_speed_mph, club_speed_mph, launch_deg, back_spin_rpm, side_spin_rpm, total_spin_rpm, descent_deg, peak_height_yd, club_speed_impact_mph, smash, aoa_deg, club_path_deg, push_pull_deg, shot_id)`
 
-### E.2 Column mapping (to be filled from your export)
-Create `/schemas/json/round-column-map.schema.json` after header discovery; store the raw→normalized map in the repo. Until then, an importer will:
-1) Dump discovered headers to `/logs/round_headers.json`.
-2) Block ingestion unless the map exists (to prevent silent mis‑maps).
+### E.2 Round CSV Format (from fsx_round_export.js)
+**Source**: FSX Play web scraper (`/tools/fsx_round_export.js`) produces normalized CSV with these headers:
+
+```csv
+session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot_id,club,result,carry_yd,total_yd,offline_yd,ball_speed_mph,launch_deg,total_spin_rpm,push_pull_deg,side_spin_rpm,back_spin_rpm,descent_deg,peak_height_yd,club_speed_mph,club_speed_impact_mph,smash,aoa_deg,club_path_deg
+```
+
+**Field descriptions**:
+- `session_id`: FSX session identifier (encrypted/hashed)
+- `session_course`: Course name (often empty if not set in FSX)
+- `session_date`: Session date (often empty if not set in FSX)
+- `hole`: Hole number (1-18)
+- `hole_par`: Par for the hole
+- `auto_putt_strokes`: Number of putts auto-assigned by FSX
+- `shot`: Shot number within the hole
+- `shot_id`: Unique FSX shot identifier
+- `club`: Club used (Dr, 3w, 4i, PW, LW, etc.)
+- `result`: Landing result (Fairway, Green, Light Rough, Heavy Rough, Bunker, Fringe, Wood, etc.)
+- All other fields: Same as practice CSV (already normalized)
+
+**Note**: This format is **already normalized** by the scraper. Headers match practice field names for consistency (e.g., `carry_yd`, `ball_speed_mph`, `smash`). No additional column mapping needed.
 
 ### E.3 Course Analytics (separate engine)
 - **Fairway & Miss Pattern**: FIR %, lateral bias, start‑line variance (driver/tee shots only).
@@ -687,8 +728,10 @@ Create `/schemas/json/round-column-map.schema.json` after header discovery; stor
 
 **Note**: No practice targeting logic is applied to round data; engines are fully separated.
 
-**Zero/blank handling**
-- Columns all‑zero → mark Unavailable; per‑row zeros allowed but flagged if improbable by club/metric guardrails.
+### E.4 Round Import Notes
+- **Idempotency**: Use `session_id + shot_id` as composite key; if `shot_id` is null, use `hole + shot + club + carry_yd + total_yd + offline_yd` hash
+- **Zero/blank handling**: Same policy as practice (mark Unavailable if all-zero; per-row blanks allowed)
+- **Missing session metadata**: If `session_course` or `session_date` are empty, prompt user or use filename/import timestamp
 
 ---
 
@@ -697,4 +740,6 @@ Create `/schemas/json/round-column-map.schema.json` after header discovery; stor
 
 ### Change Log (for this document)
 - v0.1: Initial blueprint skeleton
+- v0.2: Updated Appendix C & E with actual CSV formats from confirmed FSX exports; normalized field names for consistency between practice and round data
+- v0.2.1: Added Docker Compose for local PostgreSQL development; documented environment setup in §4
 

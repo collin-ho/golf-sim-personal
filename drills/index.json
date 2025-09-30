@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "drills": [
+    {
+      "id": "DRILL-001",
+      "name": "Wedge Ladder",
+      "path": "./DRILL-001.json",
+      "status": "active",
+      "skills": ["SKILL-01"]
+    },
+    {
+      "id": "DRILL-002",
+      "name": "Approach Combine",
+      "path": "./DRILL-002.json",
+      "status": "draft",
+      "skills": ["SKILL-02"]
+    }
+  ]
+}

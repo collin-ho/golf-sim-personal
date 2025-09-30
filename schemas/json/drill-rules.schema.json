@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Drill Rules Schema",
+  "description": "Template for defining practice drill scoring rules",
+  "type": "object",
+  "required": ["id", "name", "distances_yd", "shots_per_distance", "scoring"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^DRILL-\\d{3}$",
+      "description": "Unique drill identifier (e.g., DRILL-001)"
+    },
+    "version": {
+      "type": "string",
+      "default": "1.0.0",
+      "description": "Semantic version of this drill definition"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "active", "deprecated"],
+      "default": "active"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable drill name"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed drill description"
+    },
+    "distances_yd": {
+      "type": "array",
+      "items": { "type": "number", "minimum": 0 },
+      "minItems": 1,
+      "description": "Target distances in yards"
+    },
+    "shots_per_distance": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of shots to hit at each distance"
+    },
+    "scoring": {
+      "type": "object",
+      "required": ["rings_ft", "points"],
+      "properties": {
+        "rings_ft": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Ring radii in feet (ascending order)"
+        },
+        "points": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Points for each ring (descending order, length = rings.length + 1)"
+        }
+      }
+    },
+    "windows": {
+      "type": ["object", "null"],
+      "description": "Optional trajectory windows for bonus scoring"
+    },
+    "fairway_width_yd": {
+      "type": ["number", "null"],
+      "description": "Fairway width for driver drills"
+    },
+    "aim_line_deg": {
+      "type": "number",
+      "default": 0,
+      "description": "Aim line offset from straight ahead"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional notes or setup instructions"
+    }
+  }
+}

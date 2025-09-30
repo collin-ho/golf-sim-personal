@@ -1,0 +1,269 @@
+// FSX Practice App - Prisma Schema
+// Refs: Blueprint §5, ADR-002
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// USER & AUTH
+// ============================================================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  clerkId   String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  sessions     Session[]
+  rounds       Round[]
+  skillHistory SkillHistory[]
+
+  @@index([email])
+}
+
+// ============================================================================
+// PRACTICE SESSIONS
+// ============================================================================
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  drillId   String?
+  date      DateTime @default(now())
+  notes     String?
+  envJson   Json?    // { temp_f, altitude_ft, unavailable_fields[], session_hash }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drill   Drill?           @relation(fields: [drillId], references: [id])
+  shots   Shot[]
+  targets SessionTarget[]
+  scores  Score[]
+
+  @@index([userId, date])
+  @@index([drillId])
+}
+
+model SessionTarget {
+  id         String  @id @default(cuid())
+  sessionId  String
+  startShot  Int
+  endShot    Int
+  targetYd   Float
+  aimLineDeg Float   @default(0)
+  widthYd    Float?
+
+  // Relations
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model Shot {
+  id        String   @id @default(cuid())
+  sessionId String
+  dedupeKey String   @unique // For idempotency
+
+  // Core identifiers
+  shotNumber Int
+  club       String
+  clubType   String?
+  ts         DateTime
+
+  // Ball flight
+  ballSpeedMph  Float?
+  launchDeg     Float?
+  totalSpinRpm  Float?
+  backSpinRpm   Float?
+  sideSpinRpm   Float?
+
+  // Distance & direction
+  carryYd       Float
+  totalYd       Float?
+  offlineYd     Float   // +R / -L
+  pushPullDeg   Float?  // +R / -L
+  peakHeightYd  Float?
+  descentDeg    Float?
+
+  // Club data
+  clubSpeedMph       Float?
+  clubSpeedImpactMph Float?
+  smash              Float?
+  aoaDeg             Float? // Angle of attack
+  clubPathDeg        Float? // +in-out / -out-in
+
+  // Impact/face (GC3 always zero)
+  faceToTargetDeg Float?
+  lieDeg          Float?
+  loftDeg         Float?
+  faceImpactHMm   Float?
+  faceImpactVMm   Float?
+  closureRateDps  Float?
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, shotNumber])
+}
+
+// ============================================================================
+// DRILLS & SCORING
+// ============================================================================
+
+model Drill {
+  id          String   @id @default(cuid())
+  drillCode   String   @unique // DRILL-001, DRILL-002, etc.
+  name        String
+  description String?
+  rulesJson   Json     // Full drill rules matching drill-rules.schema.json
+  status      String   @default("active") // draft | active | deprecated
+  version     String   @default("1.0.0")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  sessions Session[]
+  scores   Score[]
+
+  @@index([drillCode])
+  @@index([status])
+}
+
+model Score {
+  id              String   @id @default(cuid())
+  sessionId       String
+  drillId         String?
+  totalPoints     Float
+  normalizedScore Float    // 0-100 scale
+  breakdownJson   Json?    // Per-shot details
+  createdAt       DateTime @default(now())
+
+  // Relations
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  drill   Drill?  @relation(fields: [drillId], references: [id])
+
+  @@unique([sessionId, drillId])
+  @@index([drillId])
+}
+
+model SkillHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  skillId   String   // SKILL-01, SKILL-02, etc.
+  date      DateTime
+  score     Float
+  notes     String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, skillId, date])
+}
+
+// ============================================================================
+// ROUNDS & COURSE DATA
+// ============================================================================
+
+model Round {
+  id          String   @id @default(cuid())
+  userId      String
+  course      String?
+  date        DateTime
+  tees        String?
+  slope       Int?
+  rating      Float?
+  weatherJson Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  // Relations
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holes RoundHole[]
+  shots RoundShot[]
+
+  @@index([userId, date])
+}
+
+model RoundHole {
+  id        String   @id @default(cuid())
+  roundId   String
+  hole      Int      // 1-18
+  par       Int?
+  yardage   Int?
+  score     Int?
+  putts     Int?
+  penalties Int      @default(0)
+  fir       Boolean? // Fairway in regulation
+  gir       Boolean? // Green in regulation
+  createdAt DateTime @default(now())
+
+  // Relations
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@unique([roundId, hole])
+  @@index([roundId])
+}
+
+model RoundShot {
+  id        String   @id @default(cuid())
+  roundId   String
+  dedupeKey String   @unique // For idempotency
+
+  // FSX session metadata
+  fsxSessionId   String?
+  fsxShotId      String?
+
+  // Hole context
+  hole           Int
+  holePar        Int?
+  autoPuttStrokes Int?
+
+  // Shot identifiers
+  shotIndex Int
+  club      String
+  result    String? // Fairway, Green, Rough, Bunker, etc.
+
+  // Distance & direction
+  carryYd    Float
+  totalYd    Float
+  offlineYd  Float // +R / -L
+
+  // Ball flight
+  ballSpeedMph Float?
+  launchDeg    Float?
+  totalSpinRpm Float?
+  backSpinRpm  Float?
+  sideSpinRpm  Float?
+  pushPullDeg  Float?
+  descentDeg   Float?
+  peakHeightYd Float?
+
+  // Club data
+  clubSpeedMph       Float?
+  clubSpeedImpactMph Float?
+  smash              Float?
+  aoaDeg             Float?
+  clubPathDeg        Float?
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  round Round @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@index([roundId, hole, shotIndex])
+}

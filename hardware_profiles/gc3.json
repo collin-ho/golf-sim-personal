@@ -1,0 +1,22 @@
+{
+  "id": "gc3",
+  "name": "Bushnell Launch Pro / GC3",
+  "manufacturer": "Bushnell Golf",
+  "description": "Foresight Sports GC3 launch monitor (Bushnell Launch Pro rebrand). Doppler radar system with club data via stickers or infrared sensors.",
+  "capabilities": {
+    "ball_tracking": "doppler_radar",
+    "club_tracking": "stickers_or_ir",
+    "indoor": true,
+    "outdoor": true
+  },
+  "always_zero_fields": [
+    "face_to_target_deg",
+    "lie_deg",
+    "loft_deg",
+    "face_impact_h_mm",
+    "face_impact_v_mm",
+    "closure_rate_dps"
+  ],
+  "notes": "GC3 does not capture face angle, dynamic loft/lie, or impact location without additional sensors. These fields will always be zero or null in FSX exports.",
+  "version": "1.0.0"
+}
