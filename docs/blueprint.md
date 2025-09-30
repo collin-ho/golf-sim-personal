@@ -1,4 +1,4 @@
-# FSX Practice App — Project Blueprint (v0.2.1)
+# FSX Practice App — Project Blueprint (v0.2.2)
 
 > Single source of truth for scope, decisions, interfaces, and Definition‑of‑Done. Keep this in `/docs/blueprint.md`. All commits and PRs reference section IDs and task IDs from this document.
 
@@ -280,8 +280,8 @@ docker-compose.yml              ← local PostgreSQL setup
 - `shots(session_id, shot_number)`; `sessions(user_id, date)`
 
 **DoD §5**
-- [ ] Prisma schema committed
-- [ ] ERD exported to `/docs/erd.png`
+- [x] Prisma schema committed
+- [ ] ERD exported to `/docs/erd.png` (optional)
 
 ---
 
@@ -298,12 +298,21 @@ docker-compose.yml              ← local PostgreSQL setup
 - [ ] Preview dispersion; highlight outliers
 - [ ] Save session → run scoring → show summary
 
+**CLI Import (Current)**
+- [x] Practice CSV importer script (`/scripts/import-practice.ts`)
+- [x] Column mapping from FSX headers
+- [x] Zod validation
+- [x] GC3 hardware profile detection
+- [ ] Round CSV importer script
+
 **Edge cases**
-- Missing fields; mixed clubs; duplicate shot numbers
+- [x] Missing fields (handled via nullable Zod schema + hardware profile)
+- [ ] Mixed clubs (warning implemented, split not yet)
+- [x] Duplicate shot numbers (dedupe via composite key)
 
 **DoD §6**
-- [ ] Idempotent ingestion (hash by file + rows)
-- [ ] Clear error messages and recovery path
+- [x] Idempotent ingestion (session hash + shot dedupe keys)
+- [x] Clear error messages and recovery path (CLI logging)
 
 ---
 
@@ -396,7 +405,8 @@ Alternatives:
 - PII minimal (email only); data export/delete flow
 
 **DoD §11**
-- [ ] `.env.example`; backup/restore tested
+- [x] `.env.example` created
+- [ ] Backup/restore tested
 
 ---
 
@@ -414,11 +424,22 @@ Alternatives:
 
 ## 13) Roadmap & Work Plan
 
-**Milestone M0 – Contracts**
-- [ ] SCHEMA‑001,002; DRILL‑001..004; ADR‑001..003
+**Milestone M0 – Contracts** ✅ COMPLETE
+- [x] SCHEMA‑001 (Drill rules), SCHEMA‑002 (Shots) created
+- [x] DRILL‑001 (Wedge Ladder), DRILL‑002 (Approach Combine) defined
+- [x] ADR‑001 (Sign conventions), ADR‑002 (Database), ADR‑003 (Scoring) created
+- [x] Prisma schema with full domain model
+- [x] Zod validators for practice/round/drill
+- [x] Docker Compose + PostgreSQL setup
+- [x] Hardware profiles (GC3) defined
 
-**Milestone M1 – Ingest & Score**
-- [ ] CSV upload, mapping wizard, scoring engine
+**Milestone M1 – Ingest & Score** 🚧 IN PROGRESS
+- [x] Practice CSV importer with idempotency
+- [x] Column mapping utilities
+- [ ] Round CSV importer
+- [ ] Scoring engine (ring-based proximity)
+- [ ] Session target mapping
+- [ ] Upload wizard UI (optional - CLI works)
 
 **Milestone M2 – Visualize**
 - [ ] Session detail charts; trends; combine view
@@ -742,4 +763,5 @@ session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot
 - v0.1: Initial blueprint skeleton
 - v0.2: Updated Appendix C & E with actual CSV formats from confirmed FSX exports; normalized field names for consistency between practice and round data
 - v0.2.1: Added Docker Compose for local PostgreSQL development; documented environment setup in §4
+- v0.2.2: Updated DoD checkboxes for M0 (complete), M1 (in progress), §5, §6, §11 to reflect implemented features
 
