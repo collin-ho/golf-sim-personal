@@ -3,12 +3,18 @@
   "version": "1.0.0",
   "status": "active",
   "name": "Driver Gate",
-  "description": "Driver accuracy drill with 30-yard wide fairway gates. Hit 3 shots through each gate at increasing distances to test dispersion control. All shots must land within the 30-yard gate for maximum points.",
+  "description": "Driver gate accuracy drill. Hit 3 shots through each 30-yard wide fairway gate at increasing distances. Score 3 points for shots that land in the gate with sufficient power (235+ yards carry). Get 20% bonus for shots within 10 yards of target distance.",
   "distances_yd": [235, 260, 285, 310],
   "shots_per_distance": 3,
   "scoring": {
-    "rings_ft": [15, 30, 50],
-    "points": [5, 3, 2, 0]
+    "type": "gate_based",
+    "gate_width_yd": 30,
+    "min_carry_yd": 235,
+    "base_points": 3,
+    "insufficient_power_points": 1,
+    "outside_gate_points": 0,
+    "precision_bonus_multiplier": 1.2,
+    "precision_window_yd": 10
   },
   "quality_gates": {
     "smash": {
@@ -32,5 +38,5 @@
   "windows": null,
   "fairway_width_yd": 30,
   "aim_line_deg": 0,
-  "notes": "Driver gate drill tests accuracy through 30-yard wide fairway gates at 235, 260, 285, and 310 yards. Each gate represents a realistic but challenging fairway width. Primary score: proximity within gate bounds (shots outside the 30-yard gate lose points). Quality bonuses: smash (10%) and launch angle (5%) for solid contact. Use driver only - other clubs will be flagged as invalid. Focus on shot shape and swing consistency to keep all balls within each gate."
+  "notes": "Driver gate drill prioritizes fairway accuracy over pinpoint distance. Gates are 30 yards wide - focus on keeping shots in the fairway rather than hitting exact distances. Minimum carry requirement (235 yards) ensures power development. Precision bonus rewards shots close to target distance. Quality bonuses for solid contact (smash/launch) apply as multipliers. Use driver only."
 }

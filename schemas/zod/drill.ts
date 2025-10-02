@@ -2,12 +2,26 @@ import { z } from "zod";
 
 /**
  * Drill scoring rules schema
- * Matches schemas/json/drill-rules.schema.json
+ * Supports both ring-based and gate-based scoring
  */
-export const zDrillScoring = z.object({
-  rings_ft: z.array(z.number()).min(1),
-  points: z.array(z.number()).min(2),
-});
+export const zDrillScoring = z.union([
+  // Traditional ring-based scoring
+  z.object({
+    rings_ft: z.array(z.number()).min(1),
+    points: z.array(z.number()).min(2),
+  }),
+  // Gate-based scoring for driver accuracy
+  z.object({
+    type: z.literal("gate_based"),
+    gate_width_yd: z.number().positive(),
+    min_carry_yd: z.number().positive(),
+    base_points: z.number().positive(),
+    insufficient_power_points: z.number().nonnegative(),
+    outside_gate_points: z.number().nonnegative(),
+    precision_bonus_multiplier: z.number().positive(),
+    precision_window_yd: z.number().positive(),
+  }),
+]);
 
 export const zDrillRules = z.object({
   id: z.string().regex(/^DRILL-\d{3}$/),

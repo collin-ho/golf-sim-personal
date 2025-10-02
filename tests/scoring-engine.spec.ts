@@ -54,8 +54,9 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
     expect(result.summary.normalized_score).toBeGreaterThanOrEqual(0);
     expect(result.summary.normalized_score).toBeLessThanOrEqual(100);
 
-    // Check max possible calculation (12 shots * 5 points * (1 + 0.15 bonus) = 69)
-    expect(result.summary.max_possible).toBe(69);
+    // Check max possible calculation for gate-based scoring
+    // 12 shots * (3 base_points * 1.2 precision_bonus) * (1 + 0.15 bonus) = 12 * 3.6 * 1.15 = 49.68
+    expect(result.summary.max_possible).toBeCloseTo(49.68, 1);
   });
 
   it('should validate drill structure', () => {
@@ -63,27 +64,41 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
     expect(drill004.name).toBe('Driver Gate');
     expect(drill004.distances_yd).toEqual([235, 260, 285, 310]);
     expect(drill004.shots_per_distance).toBe(3);
+    expect(drill004.scoring.type).toBe('gate_based');
+    expect(drill004.scoring.gate_width_yd).toBe(30);
+    expect(drill004.scoring.min_carry_yd).toBe(235);
+    expect(drill004.scoring.base_points).toBe(3);
+    expect(drill004.scoring.precision_bonus_multiplier).toBe(1.2);
     expect(drill004.upload_criteria.mapping_type).toBe('sequential_distances');
     expect(drill004.upload_criteria.total_shots).toBe(12);
-    expect(drill004.fairway_width_yd).toBe(30);
   });
 
-  it('should handle fairway width constraints', () => {
-    // Test that the drill has fairway width defined
-    expect(drill004.fairway_width_yd).toBe(30);
+  it('should handle gate-based scoring correctly', () => {
+    // Test that the drill uses gate-based scoring
+    expect(drill004.scoring.type).toBe('gate_based');
 
-    // Test scoring with a shot outside the fairway
-    const shots = [
-      { shot_number: 1, club: '1W', carry_yd: 230, offline_yd: 20, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 }
+    // Test scoring with different scenarios
+    const testCases = [
+      // Inside gate, sufficient power, precision bonus
+      { shot: { carry_yd: 235, offline_yd: 5 }, expected_gate_points: 3, expected_precision_bonus: true },
+      // Inside gate, sufficient power, no precision bonus
+      { shot: { carry_yd: 250, offline_yd: 5 }, expected_gate_points: 3, expected_precision_bonus: false },
+      // Inside gate, insufficient power
+      { shot: { carry_yd: 220, offline_yd: 5 }, expected_gate_points: 1, expected_precision_bonus: false },
+      // Outside gate
+      { shot: { carry_yd: 250, offline_yd: 20 }, expected_gate_points: 0, expected_precision_bonus: false },
     ];
-    const targets = [
-      { start_shot: 1, end_shot: 1, target_yd: 235 }
-    ];
 
-    const result = scoreSession('test-fairway', shots, targets, drill004 as any);
+    testCases.forEach(({ shot, expected_gate_points, expected_precision_bonus }, index) => {
+      const shots = [{ shot_number: 1, club: '1W', ...shot, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 }];
+      const targets = [{ start_shot: 1, end_shot: 1, target_yd: 235 }];
 
-    // Shot should still be scored, but the lateral error should be 20 yards
-    expect(result.per_shot_scores[0].proximity.lat_err).toBe(20);
-    expect(result.per_shot_scores[0].proximity.depth_err).toBe(-5);
+      const result = scoreSession(`test-gate-${index}`, shots, targets, drill004 as any);
+
+      expect(result.per_shot_scores[0].gate_result?.gate_points).toBe(expected_gate_points);
+      expect(result.per_shot_scores[0].gate_result?.precision_bonus).toBe(expected_precision_bonus);
+      expect(result.per_shot_scores[0].gate_result?.in_gate).toBe(Math.abs(shot.offline_yd) <= 15);
+      expect(result.per_shot_scores[0].gate_result?.sufficient_power).toBe(shot.carry_yd >= 235);
+    });
   });
 });

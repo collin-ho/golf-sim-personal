@@ -3,7 +3,7 @@
  * Refs: Blueprint §2, Appendix D, ADR-003
  */
 
-import { scoreProximity, calculateSessionMetrics } from './accuracy';
+import { scoreProximity, scoreGate, calculateSessionMetrics } from './accuracy';
 import { evaluateAllQualityGates } from './quality-gates';
 import { detectOutliers } from './outliers';
 import type { DrillRules } from '@/schemas/zod/drill';
@@ -34,8 +34,14 @@ export interface ShotScore {
     radial_err: number;
     radial_err_ft: number;
   };
-  ring_index: number;
-  ring_points: number;
+  ring_index?: number;
+  ring_points?: number;
+  gate_result?: {
+    in_gate: boolean;
+    sufficient_power: boolean;
+    precision_bonus: boolean;
+    gate_points: number;
+  };
   quality_gates: Array<{
     metric: string;
     value: number | null;
@@ -43,7 +49,7 @@ export interface ShotScore {
     bonus_earned: number;
   }>;
   total_bonus: number;
-  final_score: number; // ring_points * (1 + total_bonus)
+  final_score: number; // base_points * (1 + total_bonus) * precision_bonus
   outlier_flags: Array<{
     metric: string;
     value: number;
@@ -96,16 +102,52 @@ export function scoreSession(
       continue;
     }
 
-    // Calculate proximity and ring score
-    const proximityResult = scoreProximity(
-      shot.carry_yd,
-      shot.offline_yd,
-      target.target_yd,
-      drillRules.scoring.rings_ft,
-      drillRules.scoring.points
-    );
+    // Calculate proximity and score based on drill type
+    let base_points: number;
+    let proximity_result;
 
-    proximity_results.push(proximityResult);
+    if (drillRules.scoring.type === 'gate_based') {
+      // Gate-based scoring for driver accuracy
+      const gateResult = scoreGate(
+        shot.carry_yd,
+        shot.offline_yd,
+        target.target_yd,
+        drillRules.scoring.gate_width_yd,
+        drillRules.scoring.min_carry_yd,
+        drillRules.scoring.base_points,
+        drillRules.scoring.insufficient_power_points,
+        drillRules.scoring.outside_gate_points,
+        drillRules.scoring.precision_bonus_multiplier,
+        drillRules.scoring.precision_window_yd
+      );
+
+      base_points = gateResult.final_points;
+      proximity_result = {
+        depth_err: gateResult.depth_err,
+        lat_err: gateResult.lat_err,
+        radial_err: Math.sqrt(gateResult.depth_err ** 2 + gateResult.lat_err ** 2),
+        radial_err_ft: Math.sqrt(gateResult.depth_err ** 2 + gateResult.lat_err ** 2) * 3,
+      };
+
+      proximity_results.push({
+        ...proximity_result,
+        ring_index: 0, // Not applicable for gate scoring
+        ring_points: gateResult.final_points,
+      });
+    } else {
+      // Traditional ring-based scoring
+      const proximityResult = scoreProximity(
+        shot.carry_yd,
+        shot.offline_yd,
+        target.target_yd,
+        drillRules.scoring.rings_ft,
+        drillRules.scoring.points
+      );
+
+      base_points = proximityResult.ring_points;
+      proximity_result = proximityResult;
+      proximity_results.push(proximityResult);
+    }
 
     // Evaluate quality gates
     const qualityResult = evaluateAllQualityGates(
@@ -130,19 +172,18 @@ export function scoreSession(
     });
 
     // Calculate final shot score
-    const final_score = proximityResult.ring_points * (1 + qualityResult.total_bonus);
+    const final_score = base_points * (1 + qualityResult.total_bonus);
 
-    per_shot_scores.push({
+    // Build shot score based on scoring type
+    const shotScore: ShotScore = {
       shot_number: shot.shot_number,
       target_yd: target.target_yd,
       proximity: {
-        depth_err: proximityResult.depth_err,
-        lat_err: proximityResult.lat_err,
-        radial_err: proximityResult.radial_err,
-        radial_err_ft: proximityResult.radial_err_ft,
+        depth_err: proximity_result.depth_err,
+        lat_err: proximity_result.lat_err,
+        radial_err: proximity_result.radial_err,
+        radial_err_ft: proximity_result.radial_err_ft,
       },
-      ring_index: proximityResult.ring_index,
-      ring_points: proximityResult.ring_points,
       quality_gates: qualityResult.gates.map(g => ({
         metric: g.metric,
         value: g.value,
@@ -156,18 +197,56 @@ export function scoreSession(
         value: f.value,
         flag_reason: f.flag_reason,
       })),
-    });
+    };
+
+    // Add scoring-specific fields
+    if (drillRules.scoring.type === 'gate_based') {
+      const gateResult = scoreGate(
+        shot.carry_yd,
+        shot.offline_yd,
+        target.target_yd,
+        drillRules.scoring.gate_width_yd,
+        drillRules.scoring.min_carry_yd,
+        drillRules.scoring.base_points,
+        drillRules.scoring.insufficient_power_points,
+        drillRules.scoring.outside_gate_points,
+        drillRules.scoring.precision_bonus_multiplier,
+        drillRules.scoring.precision_window_yd
+      );
+
+      shotScore.gate_result = {
+        in_gate: gateResult.in_gate,
+        sufficient_power: gateResult.sufficient_power,
+        precision_bonus: gateResult.precision_bonus,
+        gate_points: gateResult.gate_points,
+      };
+    } else {
+      shotScore.ring_index = proximity_result.ring_index;
+      shotScore.ring_points = proximity_result.ring_points;
+    }
+
+    per_shot_scores.push(shotScore);
   }
 
   // Calculate session metrics
   const total_points = per_shot_scores.reduce((sum, s) => sum + s.final_score, 0);
   
-  // Max possible: num_shots * 5 points * (1 + max_bonus)
+  // Max possible calculation based on scoring type
   const max_bonus = Object.values(drillRules.quality_gates || {}).reduce(
     (sum: number, gate: any) => sum + (gate.weight || 0),
     0
   );
-  const max_possible = per_shot_scores.length * 5 * (1 + max_bonus);
+
+  let max_base_points: number;
+  if (drillRules.scoring.type === 'gate_based') {
+    // Gate-based: all shots can get base_points * precision_bonus_multiplier
+    max_base_points = drillRules.scoring.base_points * drillRules.scoring.precision_bonus_multiplier;
+  } else {
+    // Ring-based: best possible is 5 points
+    max_base_points = 5;
+  }
+
+  const max_possible = per_shot_scores.length * max_base_points * (1 + max_bonus);
   
   const normalized_score = max_possible > 0 ? (total_points / max_possible) * 100 : 0;
 

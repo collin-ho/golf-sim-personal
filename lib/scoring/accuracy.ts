@@ -12,6 +12,16 @@ export interface ProximityResult {
   ring_points: number;    // Points earned (5, 3, 2, or 0)
 }
 
+export interface GateResult {
+  depth_err: number;      // carry_yd - target_yd (+ = long, - = short)
+  lat_err: number;        // offline_yd (+ = right, - = left)
+  in_gate: boolean;       // Within gate_width_yd of center
+  sufficient_power: boolean; // carry_yd >= min_carry_yd
+  precision_bonus: boolean; // Within precision_window_yd of target
+  gate_points: number;    // Base points for gate/power (3, 1, or 0)
+  final_points: number;   // gate_points * precision_bonus_multiplier
+}
+
 /**
  * Calculate proximity errors relative to target
  */
@@ -93,6 +103,71 @@ export function scoreProximity(
     ...proximity,
     ring_index,
     ring_points,
+  };
+}
+
+/**
+ * Gate-based scoring for driver accuracy drills
+ * Prioritizes fairway accuracy over pinpoint distance
+ *
+ * @param carry_yd - Shot carry distance
+ * @param offline_yd - Shot lateral error (+R/-L)
+ * @param target_yd - Target distance
+ * @param gate_width_yd - Gate width in yards (e.g., 30)
+ * @param min_carry_yd - Minimum carry distance for full points (e.g., 235)
+ * @param base_points - Points for gate hit with sufficient power (e.g., 3)
+ * @param insufficient_power_points - Points for gate hit but insufficient power (e.g., 1)
+ * @param outside_gate_points - Points for shots outside gate (e.g., 0)
+ * @param precision_bonus_multiplier - Bonus multiplier for precision (e.g., 1.2)
+ * @param precision_window_yd - Window for precision bonus in yards (e.g., 10)
+ * @returns Gate-based scoring result
+ */
+export function scoreGate(
+  carry_yd: number,
+  offline_yd: number,
+  target_yd: number,
+  gate_width_yd: number,
+  min_carry_yd: number,
+  base_points: number,
+  insufficient_power_points: number,
+  outside_gate_points: number,
+  precision_bonus_multiplier: number,
+  precision_window_yd: number
+): GateResult {
+  // Calculate errors
+  const depth_err = carry_yd - target_yd;
+  const lat_err = offline_yd;
+
+  // Check gate accuracy (within gate width)
+  const in_gate = Math.abs(lat_err) <= (gate_width_yd / 2);
+
+  // Check sufficient power
+  const sufficient_power = carry_yd >= min_carry_yd;
+
+  // Determine base points
+  let gate_points: number;
+  if (!in_gate) {
+    gate_points = outside_gate_points; // Outside gate = 0
+  } else if (!sufficient_power) {
+    gate_points = insufficient_power_points; // Gate hit but insufficient power = 1
+  } else {
+    gate_points = base_points; // Gate hit with power = 3
+  }
+
+  // Check precision bonus (within precision window of target distance)
+  const precision_bonus = Math.abs(depth_err) <= precision_window_yd;
+
+  // Apply precision bonus multiplier
+  const final_points = precision_bonus ? gate_points * precision_bonus_multiplier : gate_points;
+
+  return {
+    depth_err,
+    lat_err,
+    in_gate,
+    sufficient_power,
+    precision_bonus,
+    gate_points,
+    final_points,
   };
 }
 
