@@ -108,7 +108,7 @@ export function scoreProximity(
 
 /**
  * Gate-based scoring for driver accuracy drills
- * Prioritizes fairway accuracy over pinpoint distance
+ * Prioritizes fairway accuracy over pinpoint distance with lateral splitting bonus
  *
  * @param carry_yd - Shot carry distance
  * @param offline_yd - Shot lateral error (+R/-L)
@@ -151,7 +151,11 @@ export function scoreGate(
   } else if (!sufficient_power) {
     gate_points = insufficient_power_points; // Gate hit but insufficient power = 1
   } else {
-    gate_points = base_points; // Gate hit with power = 3
+    // Gate hit with power - apply lateral splitting bonus
+    // Closer to center = higher score (up to 33% bonus for dead center)
+    const lateral_accuracy = 1 - (Math.abs(lat_err) / (gate_width_yd / 2));
+    const lateral_bonus_multiplier = 1 + (lateral_accuracy * 0.33); // 0-33% bonus
+    gate_points = base_points * lateral_bonus_multiplier;
   }
 
   // Check precision bonus (within precision window of target distance)

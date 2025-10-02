@@ -54,9 +54,9 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
     expect(result.summary.normalized_score).toBeGreaterThanOrEqual(0);
     expect(result.summary.normalized_score).toBeLessThanOrEqual(100);
 
-    // Check max possible calculation for gate-based scoring
-    // 12 shots * (3 base_points * 1.2 precision_bonus) * (1 + 0.15 bonus) = 12 * 3.6 * 1.15 = 49.68
-    expect(result.summary.max_possible).toBeCloseTo(49.68, 1);
+    // Check max possible calculation for gate-based scoring with lateral bonuses
+    // 12 shots * (3 * 1.33 lateral_bonus * 1.2 precision_bonus) * (1 + 0.15 quality_bonus) = 12 * 4.788 * 1.15 = 66.0744
+    expect(result.summary.max_possible).toBeCloseTo(66.0744, 2);
   });
 
   it('should validate drill structure', () => {
@@ -73,30 +73,35 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
     expect(drill004.upload_criteria.total_shots).toBe(12);
   });
 
-  it('should handle gate-based scoring correctly', () => {
+  it('should handle gate-based scoring with lateral bonuses correctly', () => {
     // Test that the drill uses gate-based scoring
     expect(drill004.scoring.type).toBe('gate_based');
 
-    // Test scoring with different scenarios
+    // Test scoring with different scenarios including lateral bonuses
     const testCases = [
-      // Inside gate, sufficient power, precision bonus
-      { shot: { carry_yd: 235, offline_yd: 5 }, expected_gate_points: 3, expected_precision_bonus: true },
-      // Inside gate, sufficient power, no precision bonus
-      { shot: { carry_yd: 250, offline_yd: 5 }, expected_gate_points: 3, expected_precision_bonus: false },
+      // Perfect center split (0 offline) - should get 33% lateral bonus
+      { shot: { carry_yd: 235, offline_yd: 0 }, expected_range: [3.99, 4.01], precision_bonus: true, description: 'perfect center split' },
+      // Good split (5 yards offline) - should get ~22% lateral bonus
+      { shot: { carry_yd: 250, offline_yd: 5 }, expected_range: [3.65, 3.67], precision_bonus: false, description: 'good center split' },
+      // Edge of gate (14 yards offline) - should get ~2% lateral bonus
+      { shot: { carry_yd: 240, offline_yd: 14 }, expected_range: [3.06, 3.08], precision_bonus: true, description: 'edge of gate' },
       // Inside gate, insufficient power
-      { shot: { carry_yd: 220, offline_yd: 5 }, expected_gate_points: 1, expected_precision_bonus: false },
+      { shot: { carry_yd: 220, offline_yd: 5 }, expected_range: [0.99, 1.01], precision_bonus: false, description: 'insufficient power' },
       // Outside gate
-      { shot: { carry_yd: 250, offline_yd: 20 }, expected_gate_points: 0, expected_precision_bonus: false },
+      { shot: { carry_yd: 250, offline_yd: 20 }, expected_range: [0, 0], precision_bonus: false, description: 'outside gate' },
     ];
 
-    testCases.forEach(({ shot, expected_gate_points, expected_precision_bonus }, index) => {
+    testCases.forEach(({ shot, expected_range, precision_bonus, description }, index) => {
       const shots = [{ shot_number: 1, club: '1W', ...shot, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 }];
       const targets = [{ start_shot: 1, end_shot: 1, target_yd: 235 }];
 
       const result = scoreSession(`test-gate-${index}`, shots, targets, drill004 as any);
 
-      expect(result.per_shot_scores[0].gate_result?.gate_points).toBe(expected_gate_points);
-      expect(result.per_shot_scores[0].gate_result?.precision_bonus).toBe(expected_precision_bonus);
+      const gatePoints = result.per_shot_scores[0].gate_result?.gate_points || 0;
+      expect(gatePoints).toBeGreaterThanOrEqual(expected_range[0]);
+      expect(gatePoints).toBeLessThanOrEqual(expected_range[1]);
+
+      expect(result.per_shot_scores[0].gate_result?.precision_bonus).toBe(precision_bonus);
       expect(result.per_shot_scores[0].gate_result?.in_gate).toBe(Math.abs(shot.offline_yd) <= 15);
       expect(result.per_shot_scores[0].gate_result?.sufficient_power).toBe(shot.carry_yd >= 235);
     });

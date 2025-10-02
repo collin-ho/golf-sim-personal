@@ -239,8 +239,10 @@ export function scoreSession(
 
   let max_base_points: number;
   if (drillRules.scoring.type === 'gate_based') {
-    // Gate-based: all shots can get base_points * precision_bonus_multiplier
-    max_base_points = drillRules.scoring.base_points * drillRules.scoring.precision_bonus_multiplier;
+    // Gate-based: all shots can get base_points * lateral_bonus * precision_bonus_multiplier
+    // Max lateral bonus is 33% (1.33), perfect center split
+    const max_lateral_bonus = 1.33;
+    max_base_points = drillRules.scoring.base_points * max_lateral_bonus * drillRules.scoring.precision_bonus_multiplier;
   } else {
     // Ring-based: best possible is 5 points
     max_base_points = 5;

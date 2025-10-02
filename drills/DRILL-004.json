@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "status": "active",
   "name": "Driver Gate",
-  "description": "Driver gate accuracy drill. Hit 3 shots through each 30-yard wide fairway gate at increasing distances. Score 3 points for shots that land in the gate with sufficient power (235+ yards carry). Get 20% bonus for shots within 10 yards of target distance.",
+  "description": "Driver gate accuracy drill. Hit 3 shots through each 30-yard wide fairway gate at increasing distances. Score 3+ points for shots in the gate with sufficient power (235+ yards carry). Bonus points for splitting the gate center - perfect center splits get 33% more points. 20% bonus for shots within 10 yards of target distance.",
   "distances_yd": [235, 260, 285, 310],
   "shots_per_distance": 3,
   "scoring": {
