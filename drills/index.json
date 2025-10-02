@@ -21,6 +21,13 @@
       "path": "./DRILL-003.json",
       "status": "active",
       "skills": ["SKILL-01"]
+    },
+    {
+      "id": "DRILL-004",
+      "name": "Driver Gate",
+      "path": "./DRILL-004.json",
+      "status": "active",
+      "skills": ["SKILL-05"]
     }
   ]
 }

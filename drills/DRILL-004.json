@@ -1,0 +1,36 @@
+{
+  "id": "DRILL-004",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Driver Gate",
+  "description": "Driver accuracy drill with fairway width constraints. Hit through progressively narrower gates at increasing distances to test dispersion control and shot shaping.",
+  "distances_yd": [200, 225, 250, 275],
+  "shots_per_distance": 3,
+  "scoring": {
+    "rings_ft": [15, 30, 50],
+    "points": [5, 3, 2, 0]
+  },
+  "quality_gates": {
+    "smash": {
+      "level": "scratch_range",
+      "weight": 0.10,
+      "club_category": "driver"
+    },
+    "launch_deg": {
+      "level": "scratch_range",
+      "weight": 0.05,
+      "club_category": "driver"
+    }
+  },
+  "upload_criteria": {
+    "mapping_type": "sequential_distances",
+    "total_shots": 12,
+    "shots_per_distance": 3,
+    "allow_partial": false,
+    "required_fields": ["shot_number", "club", "carry_yd", "offline_yd"]
+  },
+  "windows": null,
+  "fairway_width_yd": 30,
+  "aim_line_deg": 0,
+  "notes": "Driver gate drill tests accuracy through narrowing fairway constraints. 30yd fairway width represents a realistic but challenging gate. Primary score: proximity within fairway bounds. Quality bonuses: smash (10%) and launch angle (5%) for solid contact. Use driver only - other clubs will be flagged as invalid."
+}
