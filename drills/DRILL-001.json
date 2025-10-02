@@ -1,10 +1,10 @@
 {
   "id": "DRILL-001",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "active",
   "name": "Wedge Ladder",
-  "description": "3-5 distances from 60-120 yards, 3-5 balls each. Score by proximity to target using dynamic rings.",
-  "distances_yd": [60, 75, 90, 105, 120],
+  "description": "6 distances from 40-100 yards, 3 balls each. Score by proximity to target using dynamic rings.",
+  "distances_yd": [40, 50, 60, 70, 85, 100],
   "shots_per_distance": 3,
   "scoring": {
     "rings_ft": [8, 15, 25],
@@ -21,6 +21,13 @@
       "weight": 0.05,
       "club_category": "wedge"
     }
+  },
+  "upload_criteria": {
+    "mapping_type": "sequential_distances",
+    "total_shots": 18,
+    "shots_per_distance": 3,
+    "allow_partial": false,
+    "required_fields": ["shot_number", "club", "carry_yd", "offline_yd"]
   },
   "windows": null,
   "fairway_width_yd": null,
