@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { notFound, useParams } from "next/navigation";
+import Link from "next/link";
 import { SessionHeader } from "@/components/session/SessionHeader";
 import { ScoreSummary } from "@/components/session/ScoreSummary";
 import { ProximityStatsTable } from "@/components/session/ProximityStatsTable";
@@ -52,7 +53,10 @@ export default function SessionDetailPage() {
   }
 
   // Build target groups with club detection per Blueprint DRILL-003 (80/100/115 yd)
-  const targetGroups: TargetGroup[] = session.targets.map((t: any) => {
+  // Sort targets by distance to ensure consistent LW → SW → GW order
+  const sortedTargets = [...session.targets].sort((a: any, b: any) => a.targetYd - b.targetYd);
+  
+  const targetGroups: TargetGroup[] = sortedTargets.map((t: any) => {
     const targetShots = session.shots.filter(
       (s: any) => s.shotNumber >= t.startShot && s.shotNumber <= t.endShot
     );
@@ -77,9 +81,9 @@ export default function SessionDetailPage() {
       });
 
   // Extract unique clubs for header display
-  const uniqueClubs = [...new Set(session.shots.map((s: any) => s.club))];
-  const club = uniqueClubs.length === 1 
-    ? uniqueClubs[0] 
+  const uniqueClubs = [...new Set(session.shots.map((s: any) => s.club))].filter(Boolean);
+  const club = uniqueClubs.length === 1
+    ? String(uniqueClubs[0])
     : uniqueClubs.join(", ");
 
   // Map filtered shots to proximity calculation format
@@ -131,7 +135,7 @@ export default function SessionDetailPage() {
 
   // Extract score data and calculate ring breakdown from per_shot scores
   const score = session.scores[0];
-  let breakdown = null;
+  let breakdown: { ring1: number; ring2: number; ring3: number; outside: number } | undefined;
   if (score?.breakdownJson) {
     const bd = score.breakdownJson as any;
     // Count shots by ring points (5pts=ring1, 3pts=ring2, 2pts=ring3, 0pts=outside)
@@ -154,6 +158,7 @@ export default function SessionDetailPage() {
           club={club}
           shotCount={session.shots.length}
           notes={session.notes}
+          backToDashboard={true}
         />
 
         {/* Target Filter Tabs */}

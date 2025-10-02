@@ -251,6 +251,11 @@ async function scoringMain() {
   // Save to database
   console.log('💾 Saving score to database...');
   
+  const breakdownData = {
+    per_shot: result.per_shot_scores,
+    summary: result.summary,
+  };
+  
   const scoreRecord = await prisma.score.upsert({
     where: {
       sessionId_drillId: {
@@ -261,20 +266,14 @@ async function scoringMain() {
     update: {
       totalPoints: result.summary.total_points,
       normalizedScore: result.summary.normalized_score,
-      breakdownJson: {
-        per_shot: result.per_shot_scores,
-        summary: result.summary,
-      },
+      breakdownJson: breakdownData as any, // Prisma JsonValue type
     },
     create: {
       sessionId: session.id,
       drillId: drillRecord.id,
       totalPoints: result.summary.total_points,
       normalizedScore: result.summary.normalized_score,
-      breakdownJson: {
-        per_shot: result.per_shot_scores,
-        summary: result.summary,
-      },
+      breakdownJson: breakdownData as any, // Prisma JsonValue type
     },
   });
 
