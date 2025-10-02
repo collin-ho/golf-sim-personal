@@ -1,0 +1,1168 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { parse } from 'csv-parse/sync';
+import { mapPracticeRow, coerceTypes } from '@/lib/csv/column-mapper';
+import { zPracticeShot } from '@/schemas/zod/practice';
+
+type DrillDefinition = {
+  id: string;
+  name: string;
+  description?: string;
+  rulesJson?: any;
+  distances_yd?: number[];
+  shots_per_distance?: number;
+  upload_criteria?: {
+    mapping_type?: string;
+    expected_clubs?: string[];
+    club_to_target?: Record<string, number>;
+    total_shots?: number;
+    shots_per_club?: number;
+    allow_partial?: boolean;
+    required_fields?: string[];
+  };
+};
+
+type ParsedShot = {
+  shot_number: number;
+  club: string;
+  carry_yd: number;
+  offline_yd: number;
+  total_spin_rpm?: number | null;
+  ball_speed_mph?: number | null;
+  launch_deg?: number | null;
+  smash?: number | null;
+  raw: any;
+  selected: boolean;
+  warnings: string[];
+};
+
+type ClubGroup = {
+  club: string;
+  shots: ParsedShot[];
+  suggestedTarget?: number;
+  mappedTarget?: number;
+};
+
+type WizardStep = 'upload' | 'preview' | 'drill-select' | 'mapping' | 'confirm' | 'saving';
+type CSVType = 'practice' | 'round';
+
+export default function UploadWizardPage() {
+  const [step, setStep] = useState<WizardStep>('upload');
+  const [csvType, setCsvType] = useState<CSVType | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [parsedShots, setParsedShots] = useState<ParsedShot[]>([]);
+  const [rawRoundData, setRawRoundData] = useState<any[]>([]); // For round CSVs
+  const [selectedDrill, setSelectedDrill] = useState<DrillDefinition | null>(null);
+  const [clubGroups, setClubGroups] = useState<ClubGroup[]>([]);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [validationWarnings, setValidationWarnings] = useState<string[]>([]);
+
+  // Prevent default drag behavior globally on this page
+  useEffect(() => {
+    const preventDefault = (e: DragEvent) => {
+      e.preventDefault();
+    };
+
+    window.addEventListener('dragover', preventDefault);
+    window.addEventListener('drop', preventDefault);
+
+    return () => {
+      window.removeEventListener('dragover', preventDefault);
+      window.removeEventListener('drop', preventDefault);
+    };
+  }, []);
+
+  // Check for pre-selected drill from URL parameters
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const drillId = urlParams.get('drillId');
+
+    if (drillId) {
+      console.log('🔧 Pre-selected drill detected:', drillId);
+      // Fetch drill details and set as selected
+      fetch(`/api/drills/${drillId}`)
+        .then(res => res.json())
+        .then((drill: DrillDefinition) => {
+          console.log('✅ Loaded pre-selected drill:', drill.name);
+          setSelectedDrill(drill);
+        })
+        .catch(error => {
+          console.error('❌ Failed to load pre-selected drill:', error);
+        });
+    }
+  }, []);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+
+    setFile(selectedFile);
+    
+    try {
+      const text = await selectedFile.text();
+      const rows = parse(text, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      });
+
+      // Auto-detect CSV type based on headers
+      const headers = Object.keys(rows[0]);
+      const detectedType: CSVType = (headers.includes('hole') && headers.includes('result')) 
+        ? 'round' 
+        : 'practice';
+      
+      setCsvType(detectedType);
+      console.log(`✅ Detected CSV type: ${detectedType.toUpperCase()}`);
+
+      // Handle round CSV - skip straight to confirm
+      if (detectedType === 'round') {
+        const firstRow = rows[0];
+        console.log(`📍 Round: ${firstRow.session_course || 'Unknown Course'}`);
+        console.log(`📅 Date: ${firstRow.session_date || 'Unknown Date'}`);
+        console.log(`⛳ ${rows.length} shots across ${new Set(rows.map((r: any) => r.hole)).size} holes`);
+        
+        setRawRoundData(rows);
+        setStep('confirm');
+        return;
+      }
+
+      // Handle practice CSV - existing flow
+      // Map and parse shots
+      const shots: ParsedShot[] = [];
+      const errors: string[] = [];
+      
+      for (let i = 0; i < rows.length; i++) {
+        try {
+          const mapped = mapPracticeRow(rows[i]);
+          const coerced = coerceTypes(mapped);
+          const validated = zPracticeShot.parse(coerced);
+          
+          const warnings: string[] = [];
+          
+          // Check for low spin (potential thin/fat contact)
+          if (validated.total_spin_rpm && validated.total_spin_rpm < 5000) {
+            warnings.push('Low spin (<5000 rpm) - possible thin contact');
+          }
+          
+          // Check for extreme launch
+          if (validated.launch_deg && (validated.launch_deg < 18 || validated.launch_deg > 42)) {
+            warnings.push('Extreme launch angle - possible mishit');
+          }
+          
+          shots.push({
+            shot_number: validated.shot_number,
+            club: validated.club,
+            carry_yd: validated.carry_yd,
+            offline_yd: validated.offline_yd,
+            total_spin_rpm: validated.total_spin_rpm,
+            ball_speed_mph: validated.ball_speed_mph,
+            launch_deg: validated.launch_deg,
+            smash: validated.smash,
+            raw: validated,
+            selected: true,
+            warnings,
+          });
+        } catch (err) {
+          errors.push(`Row ${i + 1}: ${err instanceof Error ? err.message : 'Parse error'}`);
+        }
+      }
+
+      if (errors.length > 0) {
+        setValidationErrors(errors);
+        return;
+      }
+
+      setParsedShots(shots);
+
+      // If drill is pre-selected, skip to appropriate step
+      if (selectedDrill) {
+        // Auto-detect club groups and validate
+        const groups = detectClubGroups(shots, selectedDrill);
+        setClubGroups(groups);
+        validateAgainstDrill(shots, selectedDrill);
+
+        // Skip drill selection and go directly to mapping or confirm
+        if (selectedDrill.upload_criteria?.mapping_type === 'sequential_distances') {
+          setStep('confirm');
+        } else {
+          setStep('mapping');
+        }
+      } else {
+        setStep('preview');
+      }
+    } catch (err) {
+      setValidationErrors([`Failed to parse CSV: ${err instanceof Error ? err.message : 'Unknown error'}`]);
+    }
+  };
+
+  const handleDrillSelect = async (drillId: string) => {
+    // Fetch drill definition
+    const res = await fetch(`/api/drills/${drillId}`);
+    const drill: DrillDefinition = await res.json();
+    
+    // Merge rulesJson properties if they exist
+    const mergedDrill = {
+      ...drill,
+      ...(typeof drill.rulesJson === 'object' ? drill.rulesJson : {}),
+    };
+    
+    setSelectedDrill(mergedDrill);
+    
+    // Auto-detect club groups
+    const groups = detectClubGroups(parsedShots, mergedDrill);
+    setClubGroups(groups);
+    
+    // Validate against drill expectations
+    validateAgainstDrill(parsedShots, mergedDrill);
+
+    // Skip mapping step for sequential_distances drills (v0.10.1)
+    if (mergedDrill.upload_criteria?.mapping_type === 'sequential_distances') {
+      setStep('confirm');
+    } else {
+      setStep('mapping');
+    }
+  };
+
+  const detectClubGroups = (shots: ParsedShot[], drill: DrillDefinition): ClubGroup[] => {
+    const clubMap = new Map<string, ParsedShot[]>();
+    
+    shots.forEach(shot => {
+      if (!clubMap.has(shot.club)) {
+        clubMap.set(shot.club, []);
+      }
+      clubMap.get(shot.club)!.push(shot);
+    });
+
+    const groups: ClubGroup[] = [];
+    clubMap.forEach((clubShots, club) => {
+      const suggestedTarget = drill.upload_criteria?.club_to_target?.[club];
+      groups.push({
+        club,
+        shots: clubShots,
+        suggestedTarget,
+        mappedTarget: suggestedTarget, // Auto-map if drill has club_to_target
+      });
+    });
+
+    return groups;
+  };
+
+  const validateAgainstDrill = (shots: ParsedShot[], drill: DrillDefinition) => {
+    const warnings: string[] = [];
+    const selectedShots = shots.filter(s => s.selected);
+    
+    // Check total count
+    if (drill.upload_criteria) {
+      const { total_shots, expected_clubs, shots_per_club } = drill.upload_criteria;
+      
+      if (total_shots && selectedShots.length !== total_shots) {
+        warnings.push(`Expected ${total_shots} shots, found ${selectedShots.length}`);
+      }
+      
+      // Check clubs
+      if (expected_clubs) {
+        const foundClubs = new Set(selectedShots.map(s => s.club));
+        const missingClubs = expected_clubs.filter(c => !foundClubs.has(c));
+        const unexpectedClubs = Array.from(foundClubs).filter(c => !expected_clubs.includes(c));
+        
+        if (missingClubs.length > 0) {
+          warnings.push(`Missing clubs: ${missingClubs.join(', ')}`);
+        }
+        if (unexpectedClubs.length > 0) {
+          warnings.push(`Unexpected clubs: ${unexpectedClubs.join(', ')}`);
+        }
+        
+        // Check shots per club
+        if (shots_per_club) {
+          foundClubs.forEach(club => {
+            const count = selectedShots.filter(s => s.club === club).length;
+            if (count !== shots_per_club) {
+              warnings.push(`${club}: expected ${shots_per_club} shots, found ${count}`);
+            }
+          });
+        }
+      }
+    }
+    
+    setValidationWarnings(warnings);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-6">
+          <a href="/" className="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition font-medium text-sm">← Back to Dashboard</a>
+        </div>
+        <h1 className="text-3xl font-bold mb-2">
+          {csvType === 'round' ? '🏌️ Upload Round' : csvType === 'practice' ? (selectedDrill ? `🎯 Upload ${selectedDrill.name}` : '🎯 Upload Practice Session') : '📤 Upload CSV'}
+        </h1>
+        <p className="text-gray-600 mb-8">
+          {csvType === 'round' ? 'Import round CSV with hole-by-hole stats' : csvType === 'practice' ? (selectedDrill ? `Upload your FSX CSV for ${selectedDrill.name} - shots will be automatically mapped` : 'Import FSX practice CSV and map to drill targets') : 'Drag and drop your FSX CSV file'}
+        </p>
+
+        {/* Progress Steps */}
+        <div className="flex items-center gap-2 mb-8">
+          <StepIndicator 
+            label="Upload" 
+            active={step === 'upload'} 
+            complete={step !== 'upload'}
+            onClick={() => setStep('upload')}
+            clickable={step !== 'upload'}
+          />
+          {csvType === 'practice' && (
+            <>
+              <div className="flex-1 h-0.5 bg-gray-300" />
+              <StepIndicator
+                label="Preview"
+                active={step === 'preview'}
+                complete={(selectedDrill ? ['mapping', 'confirm', 'saving'] : ['drill-select', 'mapping', 'confirm', 'saving']).includes(step)}
+                onClick={() => parsedShots.length > 0 && setStep('preview')}
+                clickable={parsedShots.length > 0 && step !== 'preview'}
+              />
+              <div className="flex-1 h-0.5 bg-gray-300" />
+              {!selectedDrill && (
+                <>
+                  <StepIndicator
+                    label="Select Drill"
+                    active={step === 'drill-select'}
+                    complete={['mapping', 'confirm', 'saving'].includes(step)}
+                    onClick={() => parsedShots.length > 0 && setStep('drill-select')}
+                    clickable={parsedShots.length > 0 && step !== 'drill-select'}
+                  />
+                  <div className="flex-1 h-0.5 bg-gray-300" />
+                </>
+              )}
+              {selectedDrill?.upload_criteria?.mapping_type !== 'sequential_distances' && (
+                <>
+                  <StepIndicator
+                    label="Map Shots"
+                    active={step === 'mapping'}
+                    complete={['confirm', 'saving'].includes(step)}
+                    onClick={() => selectedDrill && setStep('mapping')}
+                    clickable={selectedDrill !== null && step !== 'mapping'}
+                  />
+                  <div className="flex-1 h-0.5 bg-gray-300" />
+                </>
+              )}
+            </>
+          )}
+          <div className="flex-1 h-0.5 bg-gray-300" />
+          <StepIndicator 
+            label="Confirm" 
+            active={step === 'confirm'} 
+            complete={step === 'saving'}
+            onClick={() => {
+              if (csvType === 'round' && rawRoundData.length > 0) setStep('confirm');
+              if (csvType === 'practice' && selectedDrill && clubGroups.length > 0) setStep('confirm');
+            }}
+            clickable={(csvType === 'round' && rawRoundData.length > 0 && step !== 'confirm') || (csvType === 'practice' && selectedDrill !== null && clubGroups.length > 0 && step !== 'confirm')}
+          />
+        </div>
+
+        {/* Step Content */}
+        {step === 'upload' && (
+          <UploadStep onFileSelect={handleFileSelect} errors={validationErrors} />
+        )}
+
+        {step === 'preview' && (
+          <PreviewStep 
+            shots={parsedShots} 
+            onToggleShot={(idx) => {
+              const updated = [...parsedShots];
+              updated[idx].selected = !updated[idx].selected;
+              setParsedShots(updated);
+            }}
+            onNext={() => setStep('drill-select')}
+            onBack={() => setStep('upload')}
+          />
+        )}
+
+        {step === 'drill-select' && (
+          <DrillSelectStep 
+            onSelectDrill={handleDrillSelect}
+            onBack={() => setStep('preview')}
+          />
+        )}
+
+        {step === 'mapping' && selectedDrill && (
+          <MappingStep
+            clubGroups={clubGroups}
+            drill={selectedDrill}
+            warnings={validationWarnings}
+            onUpdateMapping={(groups) => setClubGroups(groups)}
+            onNext={() => setStep('confirm')}
+            onBack={() => setStep('drill-select')}
+          />
+        )}
+
+        {step === 'confirm' && csvType === 'round' && (
+          <RoundConfirmStep
+            file={file!}
+            roundData={rawRoundData}
+            onSave={async (notes) => {
+              setStep('saving');
+              try {
+                const res = await fetch('/api/rounds/upload', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    fileName: file!.name,
+                    shots: rawRoundData,
+                    notes,
+                  }),
+                });
+
+                const result = await res.json();
+                
+                if (!res.ok) {
+                  throw new Error(result.error || 'Upload failed');
+                }
+
+                console.log('✅ Round uploaded:', result);
+                alert(`✅ Round uploaded!\n\nCourse: ${result.course || 'Unknown'}\nHoles: ${result.holes}\nShots: ${result.shots}\n\nRedirecting...`);
+                window.location.href = `/rounds/${result.roundId}`;
+              } catch (error) {
+                alert(`Upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                setStep('confirm');
+              }
+            }}
+            onBack={() => {
+              setStep('upload');
+              setRawRoundData([]);
+              setCsvType(null);
+            }}
+          />
+        )}
+
+        {step === 'confirm' && csvType === 'practice' && selectedDrill && (
+          <ConfirmStep
+            file={file!}
+            shots={parsedShots.filter(s => s.selected)}
+            drill={selectedDrill}
+            clubGroups={clubGroups}
+            onSave={async (notes) => {
+              setStep('saving');
+              try {
+                // Prepare target mappings
+                const targetMappings = clubGroups
+                  .filter(g => g.mappedTarget !== undefined)
+                  .map(g => ({
+                    club: g.club,
+                    targetYd: g.mappedTarget!,
+                    shotNumbers: g.shots.filter(s => s.selected).map(s => s.shot_number),
+                  }));
+
+                console.log('Submitting upload with drillId:', selectedDrill.id);
+                
+                const res = await fetch('/api/upload', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    drillId: selectedDrill.id,
+                    fileName: file!.name,
+                    shots: parsedShots.filter(s => s.selected).map(s => s.raw),
+                    targetMappings,
+                    notes,
+                  }),
+                });
+
+                const result = await res.json();
+                console.log('Upload response:', result);
+                
+                if (!res.ok) {
+                  throw new Error(result.error || 'Upload failed');
+                }
+
+                if (!result.sessionId) {
+                  throw new Error('No session ID returned from server');
+                }
+
+                // Show success message with score (v0.8.3 auto-scoring)
+                if (result.scored) {
+                  console.log(`✅ Session scored: ${result.normalizedScore}/100 (${result.scoringDuration}ms)`);
+                  alert(`✅ Session created and scored!\n\nScore: ${result.normalizedScore}/100\nPoints: ${result.totalPoints.toFixed(1)}\n\nRedirecting to session...`);
+                } else if (result.warning) {
+                  console.warn('⚠️  Scoring failed:', result.error);
+                  alert(`⚠️  ${result.warning}\n\nSession ID: ${result.sessionId}\n\nYou can view the session now and run manual scoring later.`);
+                }
+
+                // Redirect to session detail page
+                console.log('Redirecting to session:', result.sessionId);
+                window.location.href = `/sessions/${result.sessionId}`;
+              } catch (error) {
+                alert(`Upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                setStep('confirm');
+              }
+            }}
+            onBack={() => selectedDrill?.upload_criteria?.mapping_type === 'sequential_distances' ? setStep('drill-select') : setStep('mapping')}
+          />
+        )}
+
+        {step === 'saving' && (
+          <div className="bg-white rounded-lg shadow-sm border p-12 text-center">
+            <div className="text-4xl mb-4">⏳</div>
+            <h2 className="text-xl font-semibold mb-2">Saving Session...</h2>
+            <p className="text-gray-600">Creating session and importing shots</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StepIndicator({ 
+  label, 
+  active, 
+  complete, 
+  onClick, 
+  clickable 
+}: { 
+  label: string; 
+  active: boolean; 
+  complete: boolean;
+  onClick?: () => void;
+  clickable?: boolean;
+}) {
+  return (
+    <div 
+      className={`flex flex-col items-center gap-1 ${clickable ? 'cursor-pointer hover:opacity-75' : ''}`}
+      onClick={clickable ? onClick : undefined}
+    >
+      <div className={`
+        w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors
+        ${complete ? 'bg-green-500 text-white' : active ? 'bg-blue-500 text-white' : 'bg-gray-300 text-gray-600'}
+        ${clickable ? 'hover:ring-2 hover:ring-blue-300' : ''}
+      `}>
+        {complete ? '✓' : ''}
+      </div>
+      <span className={`text-xs whitespace-nowrap ${active ? 'font-medium' : 'text-gray-500'}`}>{label}</span>
+    </div>
+  );
+}
+
+function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void; errors: string[] }) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      const file = files[0];
+      if (file.name.endsWith('.csv')) {
+        // Create a synthetic event to pass to onFileSelect
+        const input = document.getElementById('csv-upload') as HTMLInputElement;
+        if (input) {
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(file);
+          input.files = dataTransfer.files;
+          
+          // Trigger the change event
+          const event = new Event('change', { bubbles: true });
+          input.dispatchEvent(event);
+        }
+      } else {
+        alert('Please drop a CSV file');
+      }
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-8">
+      <h2 className="text-xl font-semibold mb-4">Select CSV File</h2>
+      
+      {errors.length > 0 && (
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded">
+          <p className="font-medium text-red-800 mb-2">Parsing Errors:</p>
+          <ul className="list-disc list-inside text-sm text-red-700">
+            {errors.map((err, i) => <li key={i}>{err}</li>)}
+          </ul>
+        </div>
+      )}
+
+      <div 
+        className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+          isDragging 
+            ? 'border-blue-500 bg-blue-50' 
+            : 'border-gray-300 hover:border-blue-400'
+        }`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <input
+          type="file"
+          accept=".csv"
+          onChange={onFileSelect}
+          className="hidden"
+          id="csv-upload"
+        />
+        <label htmlFor="csv-upload" className="cursor-pointer block">
+          <div className="text-4xl mb-4">📄</div>
+          <p className="text-lg font-medium mb-2">
+            {isDragging ? 'Drop CSV file here' : 'Drop FSX CSV here or click to browse'}
+          </p>
+          <p className="text-sm text-gray-500">Supported: FSX Play practice session exports</p>
+        </label>
+      </div>
+
+      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded">
+        <p className="text-sm text-blue-800">
+          <strong>Expected format:</strong> FSX Play practice session CSV with headers like "Shot Number", "Club Name", "Carry (yds)", etc.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function PreviewStep({ 
+  shots, 
+  onToggleShot, 
+  onNext, 
+  onBack 
+}: { 
+  shots: ParsedShot[]; 
+  onToggleShot: (idx: number) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const selectedCount = shots.filter(s => s.selected).length;
+  const clubCounts = shots.reduce((acc, s) => {
+    acc[s.club] = (acc[s.club] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-6">
+      <h2 className="text-xl font-semibold mb-4">Preview Shots</h2>
+      
+      <div className="mb-4 flex items-center gap-4">
+        <div className="text-sm">
+          <span className="font-medium">{selectedCount}</span> of {shots.length} shots selected
+        </div>
+        <div className="text-sm text-gray-600">
+          Clubs: {Object.entries(clubCounts).map(([club, count]) => `${club} (${count})`).join(', ')}
+        </div>
+      </div>
+
+      <div className="overflow-x-auto max-h-96 overflow-y-auto border rounded">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 sticky top-0">
+            <tr>
+              <th className="p-2 text-left">
+                <input 
+                  type="checkbox" 
+                  checked={shots.every(s => s.selected)}
+                  onChange={(e) => {
+                    shots.forEach((_, i) => {
+                      if (shots[i].selected !== e.target.checked) {
+                        onToggleShot(i);
+                      }
+                    });
+                  }}
+                />
+              </th>
+              <th className="p-2 text-left">#</th>
+              <th className="p-2 text-left">Club</th>
+              <th className="p-2 text-right">Carry (yd)</th>
+              <th className="p-2 text-right">Offline (yd)</th>
+              <th className="p-2 text-right">Spin (rpm)</th>
+              <th className="p-2 text-right">Launch (°)</th>
+              <th className="p-2 text-right">Smash</th>
+              <th className="p-2 text-left">Warnings</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shots.map((shot, idx) => (
+              <tr 
+                key={idx} 
+                className={`border-t ${!shot.selected ? 'opacity-40' : ''} ${shot.warnings.length > 0 ? 'bg-yellow-50' : ''}`}
+              >
+                <td className="p-2">
+                  <input 
+                    type="checkbox" 
+                    checked={shot.selected}
+                    onChange={() => onToggleShot(idx)}
+                  />
+                </td>
+                <td className="p-2 text-gray-600">{shot.shot_number}</td>
+                <td className="p-2 font-medium">{shot.club}</td>
+                <td className="p-2 text-right">{shot.carry_yd.toFixed(1)}</td>
+                <td className="p-2 text-right">{shot.offline_yd.toFixed(1)}</td>
+                <td className="p-2 text-right">{shot.total_spin_rpm?.toFixed(0) ?? '-'}</td>
+                <td className="p-2 text-right">{shot.launch_deg?.toFixed(1) ?? '-'}</td>
+                <td className="p-2 text-right">{shot.smash?.toFixed(2) ?? '-'}</td>
+                <td className="p-2 text-xs text-yellow-700">
+                  {shot.warnings.map((w, i) => <div key={i}>⚠️ {w}</div>)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-6 flex justify-between">
+        <button 
+          onClick={onBack}
+          className="px-4 py-2 border rounded hover:bg-gray-50"
+        >
+          ← Back
+        </button>
+        <button 
+          onClick={onNext}
+          disabled={selectedCount === 0}
+          className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Select Drill →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: string) => void; onBack: () => void }) {
+  const [drills, setDrills] = useState<DrillDefinition[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Load drills on mount
+  useEffect(() => {
+    const loadDrills = async () => {
+      try {
+        const res = await fetch('/api/drills');
+        const data = await res.json();
+        setDrills(data);
+      } catch (error) {
+        console.error('Failed to load drills:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadDrills();
+  }, []);
+
+  if (loading) {
+    return <div className="text-center py-12">Loading drills...</div>;
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-6">
+      <h2 className="text-xl font-semibold mb-4">Select Drill</h2>
+      
+      <div className="grid gap-4">
+        {drills.map(drill => {
+          // Parse rulesJson if it exists
+          const rules = typeof drill.rulesJson === 'object' ? drill.rulesJson : {};
+          const distances = drill.distances_yd || (rules as any).distances_yd || [];
+          const shotsPerDistance = drill.shots_per_distance || (rules as any).shots_per_distance || 0;
+          const uploadCriteria = drill.upload_criteria || (rules as any).upload_criteria;
+          
+          return (
+            <div 
+              key={drill.id}
+              onClick={() => onSelectDrill(drill.id)}
+              className="p-4 border rounded hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors"
+            >
+              <h3 className="font-semibold">{drill.name}</h3>
+              <p className="text-sm text-gray-600 mt-1">
+                {distances.length > 0 && `${distances.join(', ')} yards • `}
+                {shotsPerDistance > 0 && `${shotsPerDistance} shots per distance`}
+              </p>
+              {uploadCriteria && (
+                <p className="text-xs text-gray-500 mt-2">
+                  Expects: {uploadCriteria.expected_clubs?.join(', ') || 'N/A'} • {uploadCriteria.total_shots || 0} total shots
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-6">
+        <button 
+          onClick={onBack}
+          className="px-4 py-2 border rounded hover:bg-gray-50"
+        >
+          ← Back
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MappingStep({ 
+  clubGroups, 
+  drill, 
+  warnings,
+  onUpdateMapping,
+  onNext, 
+  onBack 
+}: { 
+  clubGroups: ClubGroup[];
+  drill: DrillDefinition;
+  warnings: string[];
+  onUpdateMapping: (groups: ClubGroup[]) => void;
+  onNext: () => void;
+  onBack: () => void;
+}) {
+  const distances = drill.distances_yd || [];
+  
+  // Debug: log drill data
+  console.log('MappingStep - drill:', drill);
+  console.log('MappingStep - distances:', distances);
+  
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-6">
+      <h2 className="text-xl font-semibold mb-4">Map Shots to Targets</h2>
+      
+      {distances.length === 0 && (
+        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded">
+          <p className="font-medium text-red-800 mb-2">⚠️ Error: No target distances found for this drill</p>
+          <p className="text-sm text-red-700">
+            Make sure drills are loaded in the database. Run: <code className="px-1 bg-red-100">npm run load:drills</code>
+          </p>
+          <details className="mt-2">
+            <summary className="text-xs cursor-pointer text-red-600">Debug info</summary>
+            <pre className="text-xs mt-2 bg-white p-2 rounded overflow-auto">
+              {JSON.stringify(drill, null, 2)}
+            </pre>
+          </details>
+        </div>
+      )}
+      
+      {warnings.length > 0 && (
+        <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded">
+          <p className="font-medium text-yellow-800 mb-2">⚠️ Validation Warnings:</p>
+          <ul className="list-disc list-inside text-sm text-yellow-700">
+            {warnings.map((w, i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>
+      )}
+
+      <div className="mb-6">
+        <h3 className="font-medium mb-3">Club Groups Detected:</h3>
+        <div className="space-y-3">
+          {clubGroups.map((group, idx) => (
+            <div key={idx} className="p-4 border rounded bg-gray-50">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="font-semibold text-lg">{group.club}</span>
+                  <span className="text-gray-600 ml-3">{group.shots.length} shots</span>
+                  <span className="text-xs text-gray-500 ml-2">
+                    (#{group.shots[0].shot_number} - #{group.shots[group.shots.length - 1].shot_number})
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="text-sm text-gray-600">Target:</label>
+                  <select 
+                    value={group.mappedTarget ?? ''}
+                    onChange={(e) => {
+                      const updated = [...clubGroups];
+                      updated[idx].mappedTarget = e.target.value ? Number(e.target.value) : undefined;
+                      onUpdateMapping(updated);
+                    }}
+                    className="px-3 py-1 border rounded"
+                  >
+                    <option value="">-- Skip --</option>
+                    {distances.map(dist => (
+                      <option key={dist} value={dist}>{dist} yards</option>
+                    ))}
+                  </select>
+                  {group.suggestedTarget && (
+                    <span className="text-xs text-green-600">✓ Auto-mapped</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 flex justify-between">
+        <button 
+          onClick={onBack}
+          className="px-4 py-2 border rounded hover:bg-gray-50"
+        >
+          ← Back
+        </button>
+        <button 
+          onClick={onNext}
+          className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+        >
+          Review & Save →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Round Confirm Step - Show round summary before upload
+function RoundConfirmStep({
+  file,
+  roundData,
+  onSave,
+  onBack,
+}: {
+  file: File;
+  roundData: any[];
+  onSave: (notes: string) => Promise<void>;
+  onBack: () => void;
+}) {
+  const [notes, setNotes] = useState('');
+  
+  const firstRow = roundData[0] || {};
+  const holeCount = new Set(roundData.map((r: any) => r.hole)).size;
+  const courseName = firstRow.session_course || 'Unknown Course';
+  const sessionDate = firstRow.session_date || 'Unknown Date';
+  const sessionPar = firstRow.session_par || '?';
+  const sessionTees = firstRow.session_tees || 'Unknown';
+  
+  // Calculate projected score (shots in CSV + putts)
+  const holeGroups = new Map<number, any[]>();
+  roundData.forEach((shot: any) => {
+    const hole = parseInt(shot.hole);
+    if (!holeGroups.has(hole)) {
+      holeGroups.set(hole, []);
+    }
+    holeGroups.get(hole)!.push(shot);
+  });
+  
+  let projectedScore = 0;
+  holeGroups.forEach((holeShots) => {
+    const autoPutts = parseInt(holeShots[0].auto_putt_strokes) || 0;
+    projectedScore += holeShots.length + autoPutts;
+  });
+  
+  const totalPutts = roundData.reduce((sum, shot) => {
+    return sum + (parseInt(shot.auto_putt_strokes) || 0);
+  }, 0);
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-6">
+      <h2 className="text-xl font-semibold mb-4">Confirm Round Upload</h2>
+      
+      <div className="space-y-4 mb-6">
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded">
+          <h3 className="font-semibold mb-2">🏌️ Round Summary</h3>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <span className="text-gray-600">File:</span>
+              <span className="ml-2 font-medium">{file.name}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Course:</span>
+              <span className="ml-2 font-medium">{courseName}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Date:</span>
+              <span className="ml-2 font-medium">{sessionDate}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Tees:</span>
+              <span className="ml-2 font-medium">{sessionTees}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Par:</span>
+              <span className="ml-2 font-medium">{sessionPar}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Holes:</span>
+              <span className="ml-2 font-medium">{holeCount}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Projected Score:</span>
+              <span className="ml-2 font-bold text-blue-600">{projectedScore}</span>
+              <span className="ml-1 text-xs text-gray-500">
+                ({sessionPar !== '?' ? (projectedScore - parseInt(sessionPar) > 0 ? '+' : '') + (projectedScore - parseInt(sessionPar)) : ''})
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-600">Shots Hit:</span>
+              <span className="ml-2 font-medium">{roundData.length}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Auto Putts:</span>
+              <span className="ml-2 font-medium">{totalPutts}</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            Notes (optional)
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Add notes about this round..."
+            className="w-full px-3 py-2 border rounded resize-none"
+            rows={3}
+          />
+        </div>
+      </div>
+
+      <div className="p-4 bg-green-50 border border-green-200 rounded mb-6">
+        <p className="text-sm text-green-800">
+          <strong>✅ Ready to Upload:</strong> This round will be saved with hole-by-hole stats (Score, FIR, GIR, Putts) calculated automatically.
+        </p>
+      </div>
+
+      <div className="flex justify-between">
+        <button 
+          onClick={onBack}
+          className="px-4 py-2 border rounded hover:bg-gray-50"
+        >
+          ← Back
+        </button>
+        <button 
+          onClick={() => onSave(notes)}
+          className="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600 font-medium"
+        >
+          💾 Save Round
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Practice Confirm Step
+function ConfirmStep({
+  file,
+  shots,
+  drill,
+  clubGroups,
+  onSave,
+  onBack
+}: {
+  file: File;
+  shots: ParsedShot[];
+  drill: DrillDefinition;
+  clubGroups: ClubGroup[];
+  onSave: (notes: string) => Promise<void>;
+  onBack: () => void;
+}) {
+  const [notes, setNotes] = useState('');
+  const mappedGroups = clubGroups.filter(g => g.mappedTarget !== undefined);
+  const skippedGroups = clubGroups.filter(g => g.mappedTarget === undefined);
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border p-6">
+      <h2 className="text-xl font-semibold mb-4">Confirm & Save</h2>
+      
+      <div className="space-y-4 mb-6">
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded">
+          <h3 className="font-semibold mb-2">Session Summary</h3>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <span className="text-gray-600">File:</span>
+              <span className="ml-2 font-medium">{file.name}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Drill:</span>
+              <span className="ml-2 font-medium">{drill.name}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Total Shots:</span>
+              <span className="ml-2 font-medium">{shots.length}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Targets Mapped:</span>
+              <span className="ml-2 font-medium">{mappedGroups.length} of {drill.distances_yd?.length || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="font-semibold mb-2">Target Mappings:</h3>
+          <div className="space-y-2">
+            {drill.upload_criteria?.mapping_type === 'sequential_distances' ? (
+              // Sequential mapping display
+              (drill.distances_yd || []).map((distance, i) => {
+                const shotsPerDistance = drill.shots_per_distance || 0;
+                const startShot = i * shotsPerDistance + 1;
+                const endShot = (i + 1) * shotsPerDistance;
+                return (
+                  <div key={i} className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded text-sm">
+                    <span>
+                      <strong>Shots {startShot}-{endShot}</strong> ({shotsPerDistance} shots)
+                    </span>
+                    <span className="text-green-700">→ {distance} yards</span>
+                  </div>
+                );
+              })
+            ) : (
+              // Original club-based display
+              <>
+                {mappedGroups.map((group, i) => (
+                  <div key={i} className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded text-sm">
+                    <span>
+                      <strong>{group.club}</strong> ({group.shots.length} shots)
+                    </span>
+                    <span className="text-green-700">→ {group.mappedTarget} yards</span>
+                  </div>
+                ))}
+                {skippedGroups.map((group, i) => (
+                  <div key={i} className="flex items-center justify-between p-3 bg-gray-100 border border-gray-300 rounded text-sm opacity-60">
+                    <span>
+                      <strong>{group.club}</strong> ({group.shots.length} shots)
+                    </span>
+                    <span className="text-gray-600">Skipped</span>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            Notes (optional)
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Add notes about this session..."
+            className="w-full px-3 py-2 border rounded resize-none"
+            rows={3}
+          />
+        </div>
+      </div>
+
+      <div className="p-4 bg-green-50 border border-green-200 rounded mb-6">
+        <p className="text-sm text-green-800">
+          <strong>✅ Auto-Scoring Enabled:</strong> Your session will be automatically scored when you save. Results will appear immediately on the session detail page.
+        </p>
+      </div>
+
+      <div className="flex justify-between">
+        <button 
+          onClick={onBack}
+          className="px-4 py-2 border rounded hover:bg-gray-50"
+        >
+          ← Back
+        </button>
+        <button 
+          onClick={() => onSave(notes)}
+          className="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600 font-medium"
+        >
+          💾 Save Session
+        </button>
+      </div>
+    </div>
+  );
+}

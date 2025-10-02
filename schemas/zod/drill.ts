@@ -22,6 +22,8 @@ export const zDrillRules = z.object({
   fairway_width_yd: z.number().nullable().optional(),
   aim_line_deg: z.number().default(0),
   notes: z.string().optional(),
+  quality_gates: z.record(z.any()).optional(), // Quality gate configs (Appendix F)
+  upload_criteria: z.record(z.any()).optional(), // Upload wizard criteria (v0.8.0)
 });
 
 export type DrillRules = z.infer<typeof zDrillRules>;

@@ -22,6 +22,18 @@
       "club_category": "wedge"
     }
   },
+  "upload_criteria": {
+    "expected_clubs": ["LW", "SW", "GW"],
+    "club_to_target": {
+      "LW": 80,
+      "SW": 100,
+      "GW": 115
+    },
+    "total_shots": 30,
+    "shots_per_club": 10,
+    "allow_partial": true,
+    "required_fields": ["shot_number", "club", "carry_yd", "offline_yd"]
+  },
   "fairway_width_yd": null,
   "aim_line_deg": 0,
   "notes": "Baseline assessment for tracking wedge improvement. LW (58°) @ 80 yd, SW (54°) @ 100 yd, GW (50°) @ 115 yd. FIXED TARGETS - tests CONTROL at designated distances. Scoring measures deviation from INTENDED target (e.g., GW→115yd), not proximity to nearest target. Repeat monthly to measure progress in distance control, dispersion tightness, and contact quality."
