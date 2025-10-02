@@ -4,35 +4,35 @@ import drill004 from '../drills/DRILL-004.json';
 
 describe('Scoring Engine - DRILL-004 Driver Gate', () => {
   it('should score driver gate drill correctly', () => {
-    // Sample shots for driver gate drill (200, 225, 250, 275 yards, 3 shots each)
+    // Sample shots for driver gate drill (235, 260, 285, 310 yards, 3 shots each)
     const shots = [
-      // 200yd target (shots 1-3)
-      { shot_number: 1, club: '1W', carry_yd: 195, offline_yd: 5, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 },
-      { shot_number: 2, club: '1W', carry_yd: 202, offline_yd: -3, total_spin_rpm: 2900, smash: 1.48, launch_deg: 11.2 },
-      { shot_number: 3, club: '1W', carry_yd: 198, offline_yd: 8, total_spin_rpm: 2750, smash: 1.42, launch_deg: 10.8 },
+      // 235yd target (shots 1-3)
+      { shot_number: 1, club: '1W', carry_yd: 230, offline_yd: 5, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 },
+      { shot_number: 2, club: '1W', carry_yd: 237, offline_yd: -3, total_spin_rpm: 2900, smash: 1.48, launch_deg: 11.2 },
+      { shot_number: 3, club: '1W', carry_yd: 233, offline_yd: 8, total_spin_rpm: 2750, smash: 1.42, launch_deg: 10.8 },
 
-      // 225yd target (shots 4-6)
-      { shot_number: 4, club: '1W', carry_yd: 220, offline_yd: -5, total_spin_rpm: 3000, smash: 1.50, launch_deg: 11.5 },
-      { shot_number: 5, club: '1W', carry_yd: 228, offline_yd: 12, total_spin_rpm: 2850, smash: 1.46, launch_deg: 11.0 },
-      { shot_number: 6, club: '1W', carry_yd: 222, offline_yd: -8, total_spin_rpm: 2950, smash: 1.49, launch_deg: 11.3 },
+      // 260yd target (shots 4-6)
+      { shot_number: 4, club: '1W', carry_yd: 255, offline_yd: -5, total_spin_rpm: 3000, smash: 1.50, launch_deg: 11.5 },
+      { shot_number: 5, club: '1W', carry_yd: 263, offline_yd: 12, total_spin_rpm: 2850, smash: 1.46, launch_deg: 11.0 },
+      { shot_number: 6, club: '1W', carry_yd: 257, offline_yd: -8, total_spin_rpm: 2950, smash: 1.49, launch_deg: 11.3 },
 
-      // 250yd target (shots 7-9)
-      { shot_number: 7, club: '1W', carry_yd: 245, offline_yd: 15, total_spin_rpm: 3100, smash: 1.52, launch_deg: 11.8 },
-      { shot_number: 8, club: '1W', carry_yd: 252, offline_yd: -10, total_spin_rpm: 3050, smash: 1.51, launch_deg: 11.6 },
-      { shot_number: 9, club: '1W', carry_yd: 248, offline_yd: 6, total_spin_rpm: 3080, smash: 1.53, launch_deg: 11.7 },
+      // 285yd target (shots 7-9)
+      { shot_number: 7, club: '1W', carry_yd: 280, offline_yd: 15, total_spin_rpm: 3100, smash: 1.52, launch_deg: 11.8 },
+      { shot_number: 8, club: '1W', carry_yd: 287, offline_yd: -10, total_spin_rpm: 3050, smash: 1.51, launch_deg: 11.6 },
+      { shot_number: 9, club: '1W', carry_yd: 283, offline_yd: 6, total_spin_rpm: 3080, smash: 1.53, launch_deg: 11.7 },
 
-      // 275yd target (shots 10-12)
-      { shot_number: 10, club: '1W', carry_yd: 270, offline_yd: -12, total_spin_rpm: 3200, smash: 1.55, launch_deg: 12.0 },
-      { shot_number: 11, club: '1W', carry_yd: 278, offline_yd: 18, total_spin_rpm: 3150, smash: 1.54, launch_deg: 11.9 },
-      { shot_number: 12, club: '1W', carry_yd: 272, offline_yd: 3, total_spin_rpm: 3180, smash: 1.56, launch_deg: 12.1 }
+      // 310yd target (shots 10-12)
+      { shot_number: 10, club: '1W', carry_yd: 305, offline_yd: -12, total_spin_rpm: 3200, smash: 1.55, launch_deg: 12.0 },
+      { shot_number: 11, club: '1W', carry_yd: 313, offline_yd: 18, total_spin_rpm: 3150, smash: 1.54, launch_deg: 11.9 },
+      { shot_number: 12, club: '1W', carry_yd: 307, offline_yd: 3, total_spin_rpm: 3180, smash: 1.56, launch_deg: 12.1 }
     ];
 
     // Create targets based on drill configuration
     const targets = [
-      { start_shot: 1, end_shot: 3, target_yd: 200 },
-      { start_shot: 4, end_shot: 6, target_yd: 225 },
-      { start_shot: 7, end_shot: 9, target_yd: 250 },
-      { start_shot: 10, end_shot: 12, target_yd: 275 }
+      { start_shot: 1, end_shot: 3, target_yd: 235 },
+      { start_shot: 4, end_shot: 6, target_yd: 260 },
+      { start_shot: 7, end_shot: 9, target_yd: 285 },
+      { start_shot: 10, end_shot: 12, target_yd: 310 }
     ];
 
     const result = scoreSession('test-session-004', shots, targets, drill004 as any);
@@ -44,10 +44,10 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
     expect(result.summary.shots_scored).toBe(12);
 
     // Check that each shot has the correct target assigned
-    expect(result.per_shot_scores[0].target_yd).toBe(200);
-    expect(result.per_shot_scores[3].target_yd).toBe(225);
-    expect(result.per_shot_scores[6].target_yd).toBe(250);
-    expect(result.per_shot_scores[9].target_yd).toBe(275);
+    expect(result.per_shot_scores[0].target_yd).toBe(235);
+    expect(result.per_shot_scores[3].target_yd).toBe(260);
+    expect(result.per_shot_scores[6].target_yd).toBe(285);
+    expect(result.per_shot_scores[9].target_yd).toBe(310);
 
     // Check scoring is within expected ranges
     expect(result.summary.total_points).toBeGreaterThan(0);
@@ -61,7 +61,7 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
   it('should validate drill structure', () => {
     expect(drill004.id).toBe('DRILL-004');
     expect(drill004.name).toBe('Driver Gate');
-    expect(drill004.distances_yd).toEqual([200, 225, 250, 275]);
+    expect(drill004.distances_yd).toEqual([235, 260, 285, 310]);
     expect(drill004.shots_per_distance).toBe(3);
     expect(drill004.upload_criteria.mapping_type).toBe('sequential_distances');
     expect(drill004.upload_criteria.total_shots).toBe(12);
@@ -74,10 +74,10 @@ describe('Scoring Engine - DRILL-004 Driver Gate', () => {
 
     // Test scoring with a shot outside the fairway
     const shots = [
-      { shot_number: 1, club: '1W', carry_yd: 195, offline_yd: 20, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 }
+      { shot_number: 1, club: '1W', carry_yd: 230, offline_yd: 20, total_spin_rpm: 2800, smash: 1.45, launch_deg: 10.5 }
     ];
     const targets = [
-      { start_shot: 1, end_shot: 1, target_yd: 200 }
+      { start_shot: 1, end_shot: 1, target_yd: 235 }
     ];
 
     const result = scoreSession('test-fairway', shots, targets, drill004 as any);
