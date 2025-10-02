@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { parse } from 'csv-parse/sync';
 import { mapPracticeRow, coerceTypes } from '@/lib/csv/column-mapper';
 import { zPracticeShot } from '@/schemas/zod/practice';
+import { Sidebar } from '@/components/Sidebar';
+import { Upload, FileText } from 'lucide-react';
 
 type DrillDefinition = {
   id: string;
@@ -290,15 +292,17 @@ export default function UploadWizardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-6">
-          <a href="/" className="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition font-medium text-sm">← Back to Dashboard</a>
+    <>
+      <Sidebar />
+      <div className="min-h-screen bg-slate-900 pl-16 p-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-6">
+          <a href="/" className="px-4 py-2 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors font-medium text-sm">← Dashboard</a>
         </div>
-        <h1 className="text-3xl font-bold mb-2">
-          {csvType === 'round' ? '🏌️ Upload Round' : csvType === 'practice' ? (selectedDrill ? `🎯 Upload ${selectedDrill.name}` : '🎯 Upload Practice Session') : '📤 Upload CSV'}
+        <h1 className="text-2xl font-bold text-slate-100 mb-2">
+          {csvType === 'round' ? 'Upload Round' : csvType === 'practice' ? (selectedDrill ? `Upload ${selectedDrill.name}` : 'Upload Practice Session') : 'Upload CSV'}
         </h1>
-        <p className="text-gray-600 mb-8">
+        <p className="text-slate-400 mb-8">
           {csvType === 'round' ? 'Import round CSV with hole-by-hole stats' : csvType === 'practice' ? (selectedDrill ? `Upload your FSX CSV for ${selectedDrill.name} - shots will be automatically mapped` : 'Import FSX practice CSV and map to drill targets') : 'Drag and drop your FSX CSV file'}
         </p>
 
@@ -313,7 +317,7 @@ export default function UploadWizardPage() {
           />
           {csvType === 'practice' && (
             <>
-              <div className="flex-1 h-0.5 bg-gray-300" />
+              <div className="flex-1 h-0.5 bg-slate-700" />
               <StepIndicator
                 label="Preview"
                 active={step === 'preview'}
@@ -321,7 +325,7 @@ export default function UploadWizardPage() {
                 onClick={() => parsedShots.length > 0 && setStep('preview')}
                 clickable={parsedShots.length > 0 && step !== 'preview'}
               />
-              <div className="flex-1 h-0.5 bg-gray-300" />
+              <div className="flex-1 h-0.5 bg-slate-700" />
               {!selectedDrill && (
                 <>
                   <StepIndicator
@@ -331,7 +335,7 @@ export default function UploadWizardPage() {
                     onClick={() => parsedShots.length > 0 && setStep('drill-select')}
                     clickable={parsedShots.length > 0 && step !== 'drill-select'}
                   />
-                  <div className="flex-1 h-0.5 bg-gray-300" />
+                  <div className="flex-1 h-0.5 bg-slate-700" />
                 </>
               )}
               {selectedDrill?.upload_criteria?.mapping_type !== 'sequential_distances' && (
@@ -343,7 +347,7 @@ export default function UploadWizardPage() {
                     onClick={() => selectedDrill && setStep('mapping')}
                     clickable={selectedDrill !== null && step !== 'mapping'}
                   />
-                  <div className="flex-1 h-0.5 bg-gray-300" />
+                  <div className="flex-1 h-0.5 bg-slate-700" />
                 </>
               )}
             </>
@@ -501,14 +505,15 @@ export default function UploadWizardPage() {
         )}
 
         {step === 'saving' && (
-          <div className="bg-white rounded-lg shadow-sm border p-12 text-center">
-            <div className="text-4xl mb-4">⏳</div>
+          <div className="bg-slate-800 rounded-lg border border-slate-700 p-12 text-center">
+            <div className="mb-4 text-slate-400">Saving...</div>
             <h2 className="text-xl font-semibold mb-2">Saving Session...</h2>
-            <p className="text-gray-600">Creating session and importing shots</p>
+            <p className="text-slate-300">Creating session and importing shots</p>
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -532,12 +537,12 @@ function StepIndicator({
     >
       <div className={`
         w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors
-        ${complete ? 'bg-green-500 text-white' : active ? 'bg-blue-500 text-white' : 'bg-gray-300 text-gray-600'}
+        ${complete ? 'bg-emerald-600 text-white' : active ? 'bg-blue-600 text-white' : 'bg-slate-600 text-slate-300'}
         ${clickable ? 'hover:ring-2 hover:ring-blue-300' : ''}
       `}>
         {complete ? '✓' : ''}
       </div>
-      <span className={`text-xs whitespace-nowrap ${active ? 'font-medium' : 'text-gray-500'}`}>{label}</span>
+      <span className={`text-xs whitespace-nowrap ${active ? 'font-medium text-slate-200' : 'text-slate-500'}`}>{label}</span>
     </div>
   );
 }
@@ -584,7 +589,7 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-8">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-8">
       <h2 className="text-xl font-semibold mb-4">Select CSV File</h2>
       
       {errors.length > 0 && (
@@ -614,11 +619,11 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
           id="csv-upload"
         />
         <label htmlFor="csv-upload" className="cursor-pointer block">
-          <div className="text-4xl mb-4">📄</div>
+          <div className="mb-4"><FileText className="w-12 h-12 text-slate-400 mx-auto" /></div>
           <p className="text-lg font-medium mb-2">
             {isDragging ? 'Drop CSV file here' : 'Drop FSX CSV here or click to browse'}
           </p>
-          <p className="text-sm text-gray-500">Supported: FSX Play practice session exports</p>
+          <p className="text-sm text-slate-400">Supported: FSX Play practice session exports</p>
         </label>
       </div>
 
@@ -649,21 +654,21 @@ function PreviewStep({
   }, {} as Record<string, number>);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
       <h2 className="text-xl font-semibold mb-4">Preview Shots</h2>
       
       <div className="mb-4 flex items-center gap-4">
         <div className="text-sm">
           <span className="font-medium">{selectedCount}</span> of {shots.length} shots selected
         </div>
-        <div className="text-sm text-gray-600">
+        <div className="text-sm text-slate-300">
           Clubs: {Object.entries(clubCounts).map(([club, count]) => `${club} (${count})`).join(', ')}
         </div>
       </div>
 
       <div className="overflow-x-auto max-h-96 overflow-y-auto border rounded">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 sticky top-0">
+          <thead className="bg-slate-700/50 sticky top-0">
             <tr>
               <th className="p-2 text-left">
                 <input 
@@ -701,7 +706,7 @@ function PreviewStep({
                     onChange={() => onToggleShot(idx)}
                   />
                 </td>
-                <td className="p-2 text-gray-600">{shot.shot_number}</td>
+                <td className="p-2 text-slate-300">{shot.shot_number}</td>
                 <td className="p-2 font-medium">{shot.club}</td>
                 <td className="p-2 text-right">{shot.carry_yd.toFixed(1)}</td>
                 <td className="p-2 text-right">{shot.offline_yd.toFixed(1)}</td>
@@ -720,7 +725,7 @@ function PreviewStep({
       <div className="mt-6 flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border rounded hover:bg-gray-50"
+          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
         >
           ← Back
         </button>
@@ -761,7 +766,7 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
       <h2 className="text-xl font-semibold mb-4">Select Drill</h2>
       
       <div className="grid gap-4">
@@ -779,12 +784,12 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
               className="p-4 border rounded hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors"
             >
               <h3 className="font-semibold">{drill.name}</h3>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="text-sm text-slate-300 mt-1">
                 {distances.length > 0 && `${distances.join(', ')} yards • `}
                 {shotsPerDistance > 0 && `${shotsPerDistance} shots per distance`}
               </p>
               {uploadCriteria && (
-                <p className="text-xs text-gray-500 mt-2">
+                <p className="text-xs text-slate-400 mt-2">
                   Expects: {uploadCriteria.expected_clubs?.join(', ') || 'N/A'} • {uploadCriteria.total_shots || 0} total shots
                 </p>
               )}
@@ -796,7 +801,7 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
       <div className="mt-6">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border rounded hover:bg-gray-50"
+          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
         >
           ← Back
         </button>
@@ -827,7 +832,7 @@ function MappingStep({
   console.log('MappingStep - distances:', distances);
   
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
       <h2 className="text-xl font-semibold mb-4">Map Shots to Targets</h2>
       
       {distances.length === 0 && (
@@ -838,7 +843,7 @@ function MappingStep({
           </p>
           <details className="mt-2">
             <summary className="text-xs cursor-pointer text-red-600">Debug info</summary>
-            <pre className="text-xs mt-2 bg-white p-2 rounded overflow-auto">
+            <pre className="text-xs mt-2 bg-slate-700 p-2 rounded overflow-auto text-slate-300">
               {JSON.stringify(drill, null, 2)}
             </pre>
           </details>
@@ -858,17 +863,17 @@ function MappingStep({
         <h3 className="font-medium mb-3">Club Groups Detected:</h3>
         <div className="space-y-3">
           {clubGroups.map((group, idx) => (
-            <div key={idx} className="p-4 border rounded bg-gray-50">
+            <div key={idx} className="p-4 border border-slate-600 rounded-lg bg-slate-700/50">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-lg">{group.club}</span>
-                  <span className="text-gray-600 ml-3">{group.shots.length} shots</span>
-                  <span className="text-xs text-gray-500 ml-2">
+                  <span className="text-slate-300 ml-3">{group.shots.length} shots</span>
+                  <span className="text-xs text-slate-400 ml-2">
                     (#{group.shots[0].shot_number} - #{group.shots[group.shots.length - 1].shot_number})
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="text-sm text-gray-600">Target:</label>
+                  <label className="text-sm text-slate-300">Target:</label>
                   <select 
                     value={group.mappedTarget ?? ''}
                     onChange={(e) => {
@@ -896,7 +901,7 @@ function MappingStep({
       <div className="mt-6 flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border rounded hover:bg-gray-50"
+          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
         >
           ← Back
         </button>
@@ -953,7 +958,7 @@ function RoundConfirmStep({
   }, 0);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
       <h2 className="text-xl font-semibold mb-4">Confirm Round Upload</h2>
       
       <div className="space-y-4 mb-6">
@@ -961,42 +966,42 @@ function RoundConfirmStep({
           <h3 className="font-semibold mb-2">🏌️ Round Summary</h3>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <span className="text-gray-600">File:</span>
+              <span className="text-slate-400">File:</span>
               <span className="ml-2 font-medium">{file.name}</span>
             </div>
             <div>
-              <span className="text-gray-600">Course:</span>
+              <span className="text-slate-400">Course:</span>
               <span className="ml-2 font-medium">{courseName}</span>
             </div>
             <div>
-              <span className="text-gray-600">Date:</span>
+              <span className="text-slate-400">Date:</span>
               <span className="ml-2 font-medium">{sessionDate}</span>
             </div>
             <div>
-              <span className="text-gray-600">Tees:</span>
+              <span className="text-slate-400">Tees:</span>
               <span className="ml-2 font-medium">{sessionTees}</span>
             </div>
             <div>
-              <span className="text-gray-600">Par:</span>
+              <span className="text-slate-400">Par:</span>
               <span className="ml-2 font-medium">{sessionPar}</span>
             </div>
             <div>
-              <span className="text-gray-600">Holes:</span>
+              <span className="text-slate-400">Holes:</span>
               <span className="ml-2 font-medium">{holeCount}</span>
             </div>
             <div>
-              <span className="text-gray-600">Projected Score:</span>
+              <span className="text-slate-400">Projected Score:</span>
               <span className="ml-2 font-bold text-blue-600">{projectedScore}</span>
-              <span className="ml-1 text-xs text-gray-500">
+              <span className="ml-1 text-xs text-slate-400">
                 ({sessionPar !== '?' ? (projectedScore - parseInt(sessionPar) > 0 ? '+' : '') + (projectedScore - parseInt(sessionPar)) : ''})
               </span>
             </div>
             <div>
-              <span className="text-gray-600">Shots Hit:</span>
+              <span className="text-slate-400">Shots Hit:</span>
               <span className="ml-2 font-medium">{roundData.length}</span>
             </div>
             <div>
-              <span className="text-gray-600">Auto Putts:</span>
+              <span className="text-slate-400">Auto Putts:</span>
               <span className="ml-2 font-medium">{totalPutts}</span>
             </div>
           </div>
@@ -1025,7 +1030,7 @@ function RoundConfirmStep({
       <div className="flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border rounded hover:bg-gray-50"
+          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
         >
           ← Back
         </button>
@@ -1061,7 +1066,7 @@ function ConfirmStep({
   const skippedGroups = clubGroups.filter(g => g.mappedTarget === undefined);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border p-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
       <h2 className="text-xl font-semibold mb-4">Confirm & Save</h2>
       
       <div className="space-y-4 mb-6">
@@ -1069,19 +1074,19 @@ function ConfirmStep({
           <h3 className="font-semibold mb-2">Session Summary</h3>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <span className="text-gray-600">File:</span>
+              <span className="text-slate-400">File:</span>
               <span className="ml-2 font-medium">{file.name}</span>
             </div>
             <div>
-              <span className="text-gray-600">Drill:</span>
+              <span className="text-slate-400">Drill:</span>
               <span className="ml-2 font-medium">{drill.name}</span>
             </div>
             <div>
-              <span className="text-gray-600">Total Shots:</span>
+              <span className="text-slate-400">Total Shots:</span>
               <span className="ml-2 font-medium">{shots.length}</span>
             </div>
             <div>
-              <span className="text-gray-600">Targets Mapped:</span>
+              <span className="text-slate-400">Targets Mapped:</span>
               <span className="ml-2 font-medium">{mappedGroups.length} of {drill.distances_yd?.length || 0}</span>
             </div>
           </div>
@@ -1117,11 +1122,11 @@ function ConfirmStep({
                   </div>
                 ))}
                 {skippedGroups.map((group, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-gray-100 border border-gray-300 rounded text-sm opacity-60">
+                  <div key={i} className="flex items-center justify-between p-3 bg-slate-700 border border-slate-600 rounded-lg text-sm opacity-60">
                     <span>
                       <strong>{group.club}</strong> ({group.shots.length} shots)
                     </span>
-                    <span className="text-gray-600">Skipped</span>
+                    <span className="text-slate-400">Skipped</span>
                   </div>
                 ))}
               </>
@@ -1152,15 +1157,15 @@ function ConfirmStep({
       <div className="flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border rounded hover:bg-gray-50"
+          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
         >
           ← Back
         </button>
         <button 
           onClick={() => onSave(notes)}
-          className="px-6 py-2 bg-green-500 text-white rounded hover:bg-green-600 font-medium"
+          className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium transition-colors"
         >
-          💾 Save Session
+          Save Session
         </button>
       </div>
     </div>

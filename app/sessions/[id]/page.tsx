@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
+import { Sidebar } from "@/components/Sidebar";
 import { SessionHeader } from "@/components/session/SessionHeader";
 import { ScoreSummary } from "@/components/session/ScoreSummary";
 import { ProximityStatsTable } from "@/components/session/ProximityStatsTable";
@@ -42,9 +43,12 @@ export default function SessionDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-xl text-gray-600">Loading session...</div>
-      </div>
+      <>
+        <Sidebar />
+        <div className="min-h-screen bg-slate-900 pl-16 flex items-center justify-center">
+          <div className="text-slate-400">Loading session...</div>
+        </div>
+      </>
     );
   }
 
@@ -149,8 +153,10 @@ export default function SessionDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 py-6">
+    <>
+      <Sidebar />
+      <div className="min-h-screen bg-slate-900 pl-16">
+        <div className="max-w-7xl mx-auto px-6 py-6">
         {/* Session Metadata */}
         <SessionHeader
           date={new Date(session.date)}
@@ -187,15 +193,16 @@ export default function SessionDetailPage() {
           </div>
         </div>
 
-        {/* Score Summary - Full Width at Bottom */}
-        {score && (
-          <ScoreSummary
-            normalizedScore={score.normalizedScore}
-            totalPoints={score.totalPoints}
-            breakdown={breakdown}
-          />
-        )}
+          {/* Score Summary - Full Width at Bottom */}
+          {score && (
+            <ScoreSummary
+              normalizedScore={score.normalizedScore}
+              totalPoints={score.totalPoints}
+              breakdown={breakdown}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 
 interface DeleteButtonProps {
   itemId: string;
@@ -51,7 +52,7 @@ export function DeleteButton({ itemId, itemType, itemName, onDelete }: DeleteBut
       }
       
     } catch (error) {
-      alert(`❌ Delete failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      alert(`Delete failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsDeleting(false);
     }
@@ -61,10 +62,10 @@ export function DeleteButton({ itemId, itemType, itemName, onDelete }: DeleteBut
     <button
       onClick={handleDelete}
       disabled={isDeleting}
-      className="p-1.5 text-gray-400 hover:text-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition text-sm"
+      className="p-1.5 text-slate-400 hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       title={`Delete ${itemType}`}
     >
-      {isDeleting ? '⏳' : '🗑️'}
+      <Trash2 className="w-4 h-4" />
     </button>
   );
 }

@@ -129,10 +129,9 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-2xl mb-4">⏳</div>
-          <p className="text-gray-600">Loading...</p>
+          <div className="text-slate-400">Loading...</div>
         </div>
       </div>
     );
@@ -140,59 +139,46 @@ export default function HomePage() {
 
   return (
     <>
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar />
 
-      <div className="min-h-screen bg-gray-50">
-        {/* Top Navigation Bar */}
-        <div className="bg-white shadow-sm sticky top-0 z-30">
-          <div className="max-w-7xl mx-auto px-4 py-4">
+      <div className="min-h-screen bg-slate-900 pl-16">
+        {/* Top Action Bar */}
+        <div className="bg-slate-800 border-b border-slate-700 sticky top-0 z-30">
+          <div className="max-w-7xl mx-auto px-6 py-3">
             <div className="flex items-center justify-between">
-              {/* Left: Hamburger Menu */}
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="text-gray-700 hover:text-gray-900 p-2 -ml-2"
-                aria-label="Open menu"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </button>
-
-              {/* Center: App Title */}
-              <h1 className="text-xl font-bold text-gray-900">
-                FSX Practice App
+              <h1 className="text-lg font-semibold text-slate-100">
+                Dashboard
               </h1>
-
-              {/* Right: Action Buttons */}
-              <div className="flex gap-2">
+              
+              <div className="flex gap-3">
                 <button
                   onClick={handleStartTraining}
-                  className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 font-medium text-sm"
+                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium text-sm"
                 >
-                  Train
+                  Start Training
                 </button>
                 <Link
                   href="/upload"
-                  className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 font-medium text-sm"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
                 >
-                  + Upload
+                  Upload Data
                 </Link>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 py-6">
+        <div className="max-w-7xl mx-auto px-6 py-6">
           {/* Training Flow */}
           {trainingStep === 'drill-select' && (
-            <div className="bg-white rounded-lg shadow p-6 mb-6">
+            <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">
+                <h2 className="text-xl font-semibold text-slate-100">
                   Choose a Drill to Practice
                 </h2>
                 <button
                   onClick={handleBackToHome}
-                  className="px-3 py-1 text-sm text-gray-600 hover:text-gray-900 border rounded"
+                  className="px-3 py-1.5 text-sm text-slate-300 hover:text-slate-100 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
                 >
                   ← Back
                 </button>
@@ -207,15 +193,15 @@ export default function HomePage() {
                     <div
                       key={drill.id}
                       onClick={() => handleDrillSelect(drill)}
-                      className="p-4 border border-gray-200 rounded-lg hover:border-green-400 hover:bg-green-50 cursor-pointer transition-colors"
+                      className="p-4 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 cursor-pointer transition-colors"
                     >
-                      <h3 className="font-semibold text-lg text-gray-900 mb-2">
+                      <h3 className="font-semibold text-base text-slate-100 mb-2">
                         {drill.name}
                       </h3>
-                      <p className="text-sm text-gray-600 mb-3">
+                      <p className="text-sm text-slate-300 mb-3">
                         {drill.description}
                       </p>
-                      <div className="text-xs text-gray-500 space-y-1">
+                      <div className="text-xs text-slate-400 space-y-1">
                         <div>{totalShots} shots across {drill.distances_yd.length} distances</div>
                         <div>{distancesText}</div>
                       </div>
@@ -240,21 +226,21 @@ export default function HomePage() {
               {/* Quick Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 {/* Practice Stats */}
-                <div className="bg-white rounded-lg shadow p-4 border-t-4 border-green-500">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Practice Stats</h3>
+                <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+                  <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Practice Stats</h3>
                   <div className="space-y-1">
-                    <div className="text-2xl font-bold text-gray-900">{practiceStats.totalSessions}</div>
-                    <div className="text-xs text-gray-500">Sessions</div>
+                    <div className="text-3xl font-bold text-slate-100">{practiceStats.totalSessions}</div>
+                    <div className="text-sm text-slate-400">Sessions</div>
                     {practiceStats.lastSession && (
-                      <div className="text-xs text-gray-600 mt-2">
+                      <div className="text-xs text-slate-500 mt-2">
                         Last: {formatDistanceToNow(new Date(practiceStats.lastSession), { addSuffix: true })}
                       </div>
                     )}
-                    <div className="text-xs text-gray-600 mt-1">
+                    <div className="text-xs text-slate-400 mt-1">
                       {practiceStats.totalBallsHit} balls hit
                     </div>
                     {practiceStats.mostUsedClub && (
-                      <div className="text-xs text-gray-600">
+                      <div className="text-xs text-slate-400">
                         Most used: {practiceStats.mostUsedClub}
                       </div>
                     )}
@@ -262,13 +248,13 @@ export default function HomePage() {
                 </div>
 
                 {/* Rounds Stats */}
-                <div className="bg-white rounded-lg shadow p-4 border-t-4 border-blue-500">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Rounds Stats</h3>
+                <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+                  <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Rounds Stats</h3>
                   <div className="space-y-1">
-                    <div className="text-2xl font-bold text-gray-900">{roundsStats.totalRounds}</div>
-                    <div className="text-xs text-gray-500">Rounds</div>
+                    <div className="text-3xl font-bold text-slate-100">{roundsStats.totalRounds}</div>
+                    <div className="text-sm text-slate-400">Rounds</div>
                     {roundsStats.lastRound && (
-                      <div className="text-xs text-gray-600 mt-2">
+                      <div className="text-xs text-slate-500 mt-2">
                         Last: {formatDistanceToNow(new Date(roundsStats.lastRound), { addSuffix: true })}
                       </div>
                     )}
@@ -276,19 +262,19 @@ export default function HomePage() {
                 </div>
 
                 {/* Recent Score */}
-                <div className="bg-white rounded-lg shadow p-4 border-t-4 border-purple-500">
-                  <h3 className="text-sm font-medium text-gray-600 mb-2">Recent Score</h3>
+                <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+                  <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Recent Score</h3>
                   <div className="space-y-1">
                     {recentScore !== null ? (
                       <>
-                        <div className="text-2xl font-bold text-gray-900">{recentScore.toFixed(1)}</div>
-                        <div className="text-xs text-gray-500">/100</div>
-                        <div className="text-xs text-gray-600 mt-2">
+                        <div className="text-3xl font-bold text-slate-100">{recentScore.toFixed(1)}</div>
+                        <div className="text-sm text-slate-400">/100</div>
+                        <div className="text-xs text-slate-500 mt-2">
                           {sessions[0].drill?.name || 'Latest drill'}
                         </div>
                       </>
                     ) : (
-                      <div className="text-sm text-gray-500">No scores yet</div>
+                      <div className="text-sm text-slate-400">No scores yet</div>
                     )}
                   </div>
                 </div>
@@ -297,12 +283,12 @@ export default function HomePage() {
               {/* Main Content - Practice Sessions & Rounds */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Practice Sessions Card */}
-                <div className="bg-white rounded-lg shadow">
-                  <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-gray-900">Recent Practice Sessions</h2>
+                <div className="bg-slate-800 rounded-lg border border-slate-700">
+                  <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-slate-100">Recent Practice Sessions</h2>
                     <Link
                       href="/sessions"
-                      className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                      className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
                     >
                       View All →
                     </Link>
@@ -311,13 +297,13 @@ export default function HomePage() {
                   <div className="p-4">
                     {sessions.length === 0 ? (
                       <div className="text-center py-8">
-                        <p className="text-gray-500 text-sm">No sessions found.</p>
-                        <p className="text-xs text-gray-400 mt-2">
-                          Click "Train" to start a guided practice session
+                        <p className="text-slate-400 text-sm">No sessions found.</p>
+                        <p className="text-xs text-slate-500 mt-2">
+                          Click "Start Training" to begin a guided practice session
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-2">
                         {sessions.slice(0, 5).map((session) => {
                           const envJson = session.envJson || {};
                           const fileName = envJson.source_file || '';
@@ -328,26 +314,24 @@ export default function HomePage() {
                             <Link
                               key={session.id}
                               href={`/sessions/${session.id}`}
-                              className="block p-3 border border-gray-200 rounded-lg hover:border-green-500 hover:shadow-sm transition"
+                              className="block p-3 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-colors"
                             >
                               <div className="flex justify-between items-start">
                                 <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <h3 className="text-sm font-semibold text-gray-900 truncate">
-                                      ⛳ {session.drill?.name || "Practice Session"}
-                                    </h3>
-                                  </div>
-                                  <p className="text-xs text-gray-600">
+                                  <h3 className="text-sm font-medium text-slate-100 truncate mb-1">
+                                    {session.drill?.name || "Practice Session"}
+                                  </h3>
+                                  <p className="text-xs text-slate-400">
                                     {sessionTime} • {session._count.shots} shots
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-2 ml-3 flex-shrink-0">
                                   {session.scores[0] ? (
                                     <div className="text-right">
-                                      <div className="text-lg font-bold text-green-600">
+                                      <div className="text-lg font-bold text-emerald-400">
                                         {session.scores[0].normalizedScore.toFixed(1)}
                                       </div>
-                                      <div className="text-xs text-gray-500">/100</div>
+                                      <div className="text-xs text-slate-500">/100</div>
                                     </div>
                                   ) : (
                                     <ScoreButton sessionId={session.id} />
@@ -366,7 +350,7 @@ export default function HomePage() {
                           <div className="text-center pt-2">
                             <Link
                               href="/sessions"
-                              className="text-sm text-gray-600 hover:text-gray-900"
+                              className="text-sm text-slate-400 hover:text-slate-200 transition-colors"
                             >
                               Show More ({sessions.length - 5} more) ↓
                             </Link>
@@ -378,12 +362,12 @@ export default function HomePage() {
                 </div>
 
                 {/* Rounds Card */}
-                <div className="bg-white rounded-lg shadow">
-                  <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-gray-900">Recent Rounds</h2>
+                <div className="bg-slate-800 rounded-lg border border-slate-700">
+                  <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-slate-100">Recent Rounds</h2>
                     <Link
                       href="/rounds"
-                      className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                      className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
                     >
                       View All →
                     </Link>
@@ -392,13 +376,13 @@ export default function HomePage() {
                   <div className="p-4">
                     {rounds.length === 0 ? (
                       <div className="text-center py-8">
-                        <p className="text-gray-500 text-sm">No rounds found.</p>
-                        <p className="text-xs text-gray-400 mt-2">
+                        <p className="text-slate-400 text-sm">No rounds found.</p>
+                        <p className="text-xs text-slate-500 mt-2">
                           Upload a round CSV to track your course performance
                         </p>
                       </div>
                     ) : (
-                      <div className="space-y-3">
+                      <div className="space-y-2">
                         {rounds.slice(0, 5).map((round) => {
                           const roundDate = format(new Date(round.date), "MMM d, yyyy");
                           const scoreText = round.stats.totalScore !== null
@@ -414,17 +398,17 @@ export default function HomePage() {
                             <Link
                               key={round.id}
                               href={`/rounds/${round.id}`}
-                              className="block p-3 border border-gray-200 rounded-lg hover:border-blue-500 hover:shadow-sm transition"
+                              className="block p-3 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-colors"
                             >
                               <div className="flex justify-between items-start">
                                 <div className="flex-1 min-w-0">
-                                  <h3 className="text-sm font-semibold text-gray-900 truncate mb-1">
-                                    🏌️ {round.course || 'Unknown Course'}
+                                  <h3 className="text-sm font-medium text-slate-100 truncate mb-1">
+                                    {round.course || 'Unknown Course'}
                                   </h3>
-                                  <p className="text-xs text-gray-600 mb-1">
+                                  <p className="text-xs text-slate-400 mb-1">
                                     {roundDate} • {round.stats.holesPlayed} holes • {scoreText}
                                   </p>
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-xs text-slate-500">
                                     {firPct}% FIR • {girPct}% GIR
                                   </p>
                                 </div>
@@ -443,7 +427,7 @@ export default function HomePage() {
                           <div className="text-center pt-2">
                             <Link
                               href="/rounds"
-                              className="text-sm text-gray-600 hover:text-gray-900"
+                              className="text-sm text-slate-400 hover:text-slate-200 transition-colors"
                             >
                               Show More ({rounds.length - 5} more) ↓
                             </Link>
@@ -528,47 +512,47 @@ function DrillInstructions({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow p-6 mb-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">
-            Great! You selected {drill.name}
+          <h2 className="text-xl font-semibold text-slate-100">
+            {drill.name}
           </h2>
-          <p className="text-gray-600 mt-1">{drill.description}</p>
+          <p className="text-slate-300 mt-1 text-sm">{drill.description}</p>
         </div>
         <button
           onClick={onBack}
-          className="px-3 py-1 text-sm text-gray-600 hover:text-gray-900 border rounded"
+          className="px-3 py-1.5 text-sm text-slate-300 hover:text-slate-100 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
         >
           ← Back
         </button>
       </div>
 
       <div className="mb-8">
-        <h3 className="text-lg font-semibold mb-4">What you need to do:</h3>
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+        <h3 className="text-base font-medium text-slate-200 mb-3">Drill Instructions:</h3>
+        <div className="bg-slate-700 border border-slate-600 rounded-lg p-4">
           <ul className="space-y-2">
             {getShotInstructions().map((instruction, i) => (
               <li key={i} className="flex items-start">
-                <span className="text-green-600 mr-2">•</span>
-                <span className="text-green-800">{instruction}</span>
+                <span className="text-blue-400 mr-2">•</span>
+                <span className="text-slate-200">{instruction}</span>
               </li>
             ))}
           </ul>
-          <p className="text-green-800 mt-3 font-medium">
+          <p className="text-slate-300 mt-3 font-medium text-sm">
             Total: {drill.distances_yd.length * drill.shots_per_distance} shots
           </p>
         </div>
       </div>
 
       <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-4">Upload your FSX practice session:</h3>
+        <h3 className="text-base font-medium text-slate-200 mb-3">Upload your FSX practice session:</h3>
 
         <div
           className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
             isDragging
-              ? 'border-green-500 bg-green-50'
-              : 'border-gray-300 hover:border-green-400'
+              ? 'border-blue-500 bg-slate-700'
+              : 'border-slate-600 hover:border-slate-500'
           }`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -582,11 +566,10 @@ function DrillInstructions({
             id="training-upload"
           />
           <label htmlFor="training-upload" className="cursor-pointer">
-            <div className="text-3xl mb-4">📄</div>
-            <p className="text-lg font-medium mb-2">
+            <div className="text-slate-400 mb-3 text-sm">
               {isDragging ? 'Drop your CSV file here' : 'Drop FSX CSV here or click to browse'}
-            </p>
-            <p className="text-sm text-gray-500">
+            </div>
+            <p className="text-xs text-slate-500">
               Your session will be automatically analyzed and scored
             </p>
           </label>

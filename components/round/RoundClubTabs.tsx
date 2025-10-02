@@ -23,15 +23,15 @@ export function RoundClubTabs({
   totalShots,
 }: RoundClubTabsProps) {
   return (
-    <div className="bg-white rounded-lg shadow p-4 mb-6">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4 mb-6">
       <div className="flex flex-wrap items-center gap-2 mb-3">
         {/* All Shots Button */}
         <button
           onClick={() => onSelectCategory(null)}
-          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
             selectedCategory === null
-              ? "bg-blue-100 text-blue-800 border-2 border-blue-300"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200 border-2 border-transparent"
+              ? "bg-blue-600 text-white"
+              : "bg-slate-700 text-slate-300 hover:bg-slate-600"
           }`}
         >
           All Shots ({totalShots})
@@ -42,10 +42,10 @@ export function RoundClubTabs({
           <button
             key={category}
             onClick={() => onSelectCategory(category)}
-            className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors border-2 ${
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               selectedCategory === category
-                ? "text-white border-transparent"
-                : "text-gray-700 hover:bg-gray-50 border-transparent"
+                ? "text-white"
+                : "bg-slate-700 text-slate-300 hover:bg-slate-600"
             }`}
             style={{
               backgroundColor: selectedCategory === category ? color : undefined,
@@ -56,7 +56,7 @@ export function RoundClubTabs({
         ))}
       </div>
 
-      <div className="text-xs text-gray-500">
+      <div className="text-xs text-slate-400">
         Filter shots by club type to analyze dispersion patterns and performance
       </div>
     </div>

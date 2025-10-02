@@ -3,6 +3,7 @@
 
 import { format } from "date-fns";
 import Link from "next/link";
+import { Calendar, ArrowLeft } from "lucide-react";
 
 interface SessionHeaderProps {
   date: Date;
@@ -25,42 +26,37 @@ export function SessionHeader({
   const isMultiClub = club.includes(",");
   
   return (
-    <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-lg shadow-lg p-4 mb-4">
+    <div className="bg-slate-800 border border-slate-700 rounded-lg p-4 mb-4">
       <div className="flex justify-between items-start">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">🏌️</span>
-          <h1 className="text-xl font-bold">
+        <div>
+          <h1 className="text-xl font-semibold text-slate-100 mb-2">
             {drillName || "Practice Session"}
           </h1>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3 text-xs text-blue-100">
-            <span className="flex items-center gap-1">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" />
-              </svg>
+          <div className="flex items-center gap-4 text-sm text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="w-4 h-4" />
               {format(date, "MMM d, yyyy h:mm a")}
             </span>
-            <span className="bg-blue-700 px-2 py-0.5 rounded-full font-medium">
-              {isMultiClub ? "🎯 " : ""}
+            <span className="bg-slate-700 px-2 py-0.5 rounded text-slate-200">
               {club}
             </span>
-            <span className="bg-blue-700 px-2 py-0.5 rounded-full font-medium">
+            <span className="bg-slate-700 px-2 py-0.5 rounded text-slate-200">
               {shotCount} shots
             </span>
           </div>
-          {backToDashboard && (
-            <Link
-              href="/"
-              className="px-4 py-2 bg-white text-gray-700 rounded hover:bg-gray-100 transition font-medium text-sm"
-            >
-              ← Back to Dashboard
-            </Link>
-          )}
         </div>
+        {backToDashboard && (
+          <Link
+            href="/"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors text-sm"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Dashboard
+          </Link>
+        )}
       </div>
       {notes && (
-        <p className="mt-2 text-xs text-blue-50 border-l-2 border-blue-300 pl-3 py-1">
+        <p className="mt-3 text-sm text-slate-400 border-l-2 border-slate-600 pl-3 py-1">
           {notes}
         </p>
       )}

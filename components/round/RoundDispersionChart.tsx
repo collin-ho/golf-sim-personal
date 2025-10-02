@@ -65,17 +65,17 @@ export function RoundDispersionChart({
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-white p-3 border border-gray-300 rounded-lg shadow-lg">
-          <p className="font-medium text-sm">{`Hole ${data.hole}, Shot ${data.shot}`}</p>
-          <p className="text-xs text-gray-600">{`Club: ${data.club}`}</p>
-          <p className="text-xs text-gray-600">{`Total: ${data.totalYd?.toFixed(0) || '—'} yd`}</p>
-          <p className="text-xs text-gray-600">{`Carry: ${data.carryYd?.toFixed(0) || '—'} yd`}</p>
-          <p className="text-xs text-gray-600">{`Offline: ${data.y?.toFixed(1) || '—'} yd`}</p>
+        <div className="bg-slate-800 p-3 border border-blue-500 rounded-lg shadow-lg">
+          <p className="font-medium text-sm text-slate-100">{`Hole ${data.hole}, Shot ${data.shot}`}</p>
+          <p className="text-xs text-slate-300">{`Club: ${data.club}`}</p>
+          <p className="text-xs text-slate-300">{`Total: ${data.totalYd?.toFixed(0) || '—'} yd`}</p>
+          <p className="text-xs text-slate-300">{`Carry: ${data.carryYd?.toFixed(0) || '—'} yd`}</p>
+          <p className="text-xs text-slate-300">{`Offline: ${data.y?.toFixed(1) || '—'} yd`}</p>
           {data.spinRpm && (
-            <p className="text-xs text-gray-600">{`Spin: ${data.spinRpm?.toFixed(0) || '—'} rpm`}</p>
+            <p className="text-xs text-slate-300">{`Spin: ${data.spinRpm?.toFixed(0) || '—'} rpm`}</p>
           )}
           {data.result && (
-            <p className="text-xs text-gray-600">{`Result: ${data.result}`}</p>
+            <p className="text-xs text-slate-300">{`Result: ${data.result}`}</p>
           )}
         </div>
       );
@@ -96,12 +96,12 @@ export function RoundDispersionChart({
     : "All Clubs";
 
   return (
-    <div className="bg-white rounded-lg shadow p-4">
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900">
+        <h3 className="text-sm font-medium text-slate-200">
           Shot Dispersion - {categoryLabel}
         </h3>
-        <div className="text-xs text-gray-500">
+        <div className="text-xs text-slate-500">
           {shots.length} shot{shots.length !== 1 ? 's' : ''}
         </div>
       </div>
@@ -112,13 +112,13 @@ export function RoundDispersionChart({
             data={chartData}
             margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#475569" opacity={0.3} />
 
             {/* Reference lines at center */}
-            <ReferenceLine y={0} stroke="#6b7280" strokeWidth={1} />
-            <ReferenceLine x={100} stroke="#6b7280" strokeWidth={1} strokeDasharray="5 5" />
-            <ReferenceLine x={150} stroke="#6b7280" strokeWidth={1} strokeDasharray="5 5" />
-            <ReferenceLine x={200} stroke="#6b7280" strokeWidth={1} strokeDasharray="5 5" />
+            <ReferenceLine y={0} stroke="#94a3b8" strokeWidth={1} />
+            <ReferenceLine x={100} stroke="#94a3b8" strokeWidth={1} strokeDasharray="5 5" opacity={0.5} />
+            <ReferenceLine x={150} stroke="#94a3b8" strokeWidth={1} strokeDasharray="5 5" opacity={0.5} />
+            <ReferenceLine x={200} stroke="#94a3b8" strokeWidth={1} strokeDasharray="5 5" opacity={0.5} />
 
             {/* Fairway reference area (approx -15 to +15 yards) */}
             <ReferenceArea
@@ -126,9 +126,9 @@ export function RoundDispersionChart({
               x2={chartMaxDistance}
               y1={-15}
               y2={15}
-              fill="#dcfce7"
-              fillOpacity={0.3}
-              stroke="#16a34a"
+              fill="#10b981"
+              fillOpacity={0.1}
+              stroke="#10b981"
               strokeWidth={1}
               strokeDasharray="2 2"
             />
@@ -138,7 +138,8 @@ export function RoundDispersionChart({
               dataKey="x"
               domain={[0, chartMaxDistance]}
               tickFormatter={(value) => `${value}yd`}
-              label={{ value: 'Total Distance (yd)', position: 'insideBottom', offset: -10 }}
+              tick={{ fill: '#94a3b8', fontSize: 11 }}
+              label={{ value: 'Total Distance (yd)', position: 'insideBottom', offset: -10, style: { fill: '#cbd5e1' } }}
             />
 
             <YAxis
@@ -146,7 +147,8 @@ export function RoundDispersionChart({
               dataKey="y"
               domain={[-chartMaxOffline, chartMaxOffline]}
               tickFormatter={(value) => `${value > 0 ? '+' : ''}${value}yd`}
-              label={{ value: 'Offline (yd)', angle: -90, position: 'insideLeft' }}
+              tick={{ fill: '#94a3b8', fontSize: 11 }}
+              label={{ value: 'Offline (yd)', angle: -90, position: 'insideLeft', style: { fill: '#cbd5e1' } }}
             />
 
             <Tooltip content={<CustomTooltip />} />
@@ -163,7 +165,7 @@ export function RoundDispersionChart({
                     cy={cy}
                     r={4}
                     fill={color}
-                    stroke="#ffffff"
+                    stroke="#1e293b"
                     strokeWidth={1}
                   />
                 );
@@ -183,12 +185,12 @@ export function RoundDispersionChart({
                 className="w-3 h-3 rounded-full"
                 style={{ backgroundColor: group.color }}
               ></div>
-              <span className="text-gray-600">{group.displayName}</span>
+              <span className="text-slate-300">{group.displayName}</span>
             </div>
           ))}
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 border-2 border-green-500 bg-green-100 rounded"></div>
-          <span className="text-gray-600">Fairway (±15yd)</span>
+          <span className="text-slate-300">Fairway (±15yd)</span>
         </div>
       </div>
     </div>

@@ -30,10 +30,10 @@ export function ScoreButton({ sessionId }: ScoreButtonProps) {
         throw new Error(result.error || 'Scoring failed');
       }
       
-      alert(`✅ Scored! ${result.normalizedScore}/100 (${result.scoringDuration}ms)`);
+      alert(`Scored! ${result.normalizedScore}/100 (${result.scoringDuration}ms)`);
       router.refresh(); // Refresh server component data
     } catch (error) {
-      alert(`❌ Scoring failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      alert(`Scoring failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsScoring(false);
     }
@@ -43,9 +43,9 @@ export function ScoreButton({ sessionId }: ScoreButtonProps) {
     <button
       onClick={handleScore}
       disabled={isScoring}
-      className="px-3 py-1.5 bg-blue-500 text-white text-sm rounded hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition"
+      className="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
     >
-      {isScoring ? '⏳ Scoring...' : '🎯 Score Now'}
+      {isScoring ? 'Scoring...' : 'Score'}
     </button>
   );
 }

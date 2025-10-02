@@ -77,7 +77,7 @@ const RingsLayer = (props: any) => {
 
   return (
     <g className="rings-layer">
-      {/* Scoring rings - bolder for visibility */}
+      {/* Scoring rings */}
       <circle
         cx={cx}
         cy={cy}
@@ -86,7 +86,7 @@ const RingsLayer = (props: any) => {
         stroke="#10b981"
         strokeWidth="1.2"
         strokeDasharray="3,2"
-        opacity="0.8"
+        opacity="0.6"
       />
       <circle
         cx={cx}
@@ -96,7 +96,7 @@ const RingsLayer = (props: any) => {
         stroke="#3b82f6"
         strokeWidth="1.2"
         strokeDasharray="3,2"
-        opacity="0.8"
+        opacity="0.6"
       />
       <circle
         cx={cx}
@@ -106,14 +106,14 @@ const RingsLayer = (props: any) => {
         stroke="#fbbf24"
         strokeWidth="1.2"
         strokeDasharray="3,2"
-        opacity="0.8"
+        opacity="0.6"
       />
       
       {/* Flag at center */}
       <g>
-        <circle cx={cx} cy={cy} r={3} fill="#dc2626" />
-        <line x1={cx} y1={cy} x2={cx} y2={cy - 15} stroke="#dc2626" strokeWidth="1.5" />
-        <path d={`M ${cx},${cy-15} L ${cx+10},${cy-12} L ${cx},${cy-9} Z`} fill="#dc2626" />
+        <circle cx={cx} cy={cy} r={3} fill="#ef4444" />
+        <line x1={cx} y1={cy} x2={cx} y2={cy - 15} stroke="#ef4444" strokeWidth="1.5" />
+        <path d={`M ${cx},${cy-15} L ${cx+10},${cy-12} L ${cx},${cy-9} Z`} fill="#ef4444" />
       </g>
     </g>
   );
@@ -122,8 +122,8 @@ const RingsLayer = (props: any) => {
 export function DispersionChart({ shots, targetLabel = "All Shots" }: DispersionChartProps) {
   if (shots.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow p-6 mb-6">
-        <p className="text-gray-500 text-center">No shot data available</p>
+      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
+        <p className="text-slate-400 text-center">No shot data available</p>
       </div>
     );
   }
@@ -148,50 +148,39 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
   const maxRadius = greenRadius; // Chart edges ARE the putting surface
 
   return (
-    <div className="bg-gradient-to-b from-green-50 to-white rounded-lg shadow p-4 border border-green-200">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="text-2xl">⛳</div>
-        <div>
-          <h2 className="text-lg font-bold text-gray-900">
-            Dispersion Pattern
-          </h2>
-          <p className="text-xs text-gray-600">{targetLabel}</p>
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+      <div className="mb-3">
+        <h2 className="text-sm font-medium text-slate-200">
+          Dispersion Pattern
+        </h2>
+        <p className="text-xs text-slate-400">{targetLabel}</p>
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-2 text-xs bg-slate-700/50 p-2 rounded">
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+          <span className="text-slate-300">Ring 1 ≤{ringsFt[0]} ft</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+          <span className="text-slate-300">Ring 2 ≤{ringsFt[1]} ft</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+          <span className="text-slate-300">Ring 3 ≤{ringsFt[2]} ft</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+          <span className="text-slate-300">Outside</span>
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-3 text-xs bg-white p-2 rounded border border-gray-200">
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-green-500 border border-green-700"></div>
-          <span className="font-medium">Ring 1 ≤{ringsFt[0]} ft</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-blue-500 border border-blue-700"></div>
-          <span className="font-medium">Ring 2 ≤{ringsFt[1]} ft</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-yellow-500 border border-yellow-700"></div>
-          <span className="font-medium">Ring 3 ≤{ringsFt[2]} ft</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-gray-400 border border-gray-600"></div>
-          <span className="font-medium">Outside</span>
-        </div>
-        <div className="flex items-center gap-1.5 ml-auto border-l pl-3 border-gray-300">
-          <div className="w-3 h-3 rounded-full bg-green-600 border border-green-800"></div>
-          <span className="font-medium text-green-700">Green (12 yd)</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-red-600">🚩</span>
-          <span className="font-medium text-red-700">Flag/Target</span>
-        </div>
-      </div>
-
-      <div className="bg-gradient-to-b from-green-100 to-green-50 p-3 rounded-lg border border-green-300">
+      <div className="bg-slate-700/30 p-3 rounded-lg">
         <ResponsiveContainer width="100%" height={350}>
           <ScatterChart
             margin={{ top: 20, right: 30, bottom: 40, left: 40 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#86efac" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#475569" opacity={0.3} />
             <XAxis
               type="number"
               dataKey="x"
@@ -201,9 +190,9 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
                 value: "← Left (yd) | Right (yd) →", 
                 position: "bottom",
                 offset: 0,
-                style: { fontWeight: 600, fill: "#047857" }
+                style: { fontWeight: 500, fill: "#cbd5e1", fontSize: 12 }
               }}
-              tick={{ fill: "#047857", fontSize: 12 }}
+              tick={{ fill: "#94a3b8", fontSize: 11 }}
               tickFormatter={(value) => value.toFixed(1)}
             />
             <YAxis
@@ -215,9 +204,9 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
                 value: "← Short (yd) | Long (yd) →", 
                 angle: -90, 
                 position: "left",
-                style: { fontWeight: 600, fill: "#047857" }
+                style: { fontWeight: 500, fill: "#cbd5e1", fontSize: 12 }
               }}
-              tick={{ fill: "#047857", fontSize: 12 }}
+              tick={{ fill: "#94a3b8", fontSize: 11 }}
               tickFormatter={(value) => value.toFixed(1)}
             />
             <Tooltip
@@ -229,23 +218,23 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
                 if (!data.shotNumber || !data.radialErr) return null;
                 
                 return (
-                  <div className="bg-white p-3 border-2 border-green-500 rounded-lg shadow-lg text-xs">
-                    <p className="font-bold text-green-700 mb-1">
+                  <div className="bg-slate-800 p-3 border-2 border-blue-500 rounded-lg shadow-lg text-xs">
+                    <p className="font-bold text-blue-400 mb-1">
                       Shot #{data.shotNumber}
                     </p>
-                    <p>Carry: <strong>{data.carryYd.toFixed(1)} yd</strong></p>
-                    <p>Lateral: <strong>{data.x > 0 ? '+' : ''}{data.x.toFixed(1)} yd {data.x > 0 ? 'R' : 'L'}</strong></p>
-                    <p>Depth: <strong>{data.y > 0 ? '+' : ''}{data.y.toFixed(1)} yd {data.y > 0 ? 'long' : 'short'}</strong></p>
-                    <p>Radial: <strong>{data.radialErr.toFixed(1)} yd</strong></p>
-                    {data.totalSpinRpm && <p className="border-t border-gray-200 mt-1 pt-1">Spin: <strong>{Math.round(data.totalSpinRpm)} rpm</strong></p>}
+                    <p className="text-slate-300">Carry: <strong className="text-slate-100">{data.carryYd.toFixed(1)} yd</strong></p>
+                    <p className="text-slate-300">Lateral: <strong className="text-slate-100">{data.x > 0 ? '+' : ''}{data.x.toFixed(1)} yd {data.x > 0 ? 'R' : 'L'}</strong></p>
+                    <p className="text-slate-300">Depth: <strong className="text-slate-100">{data.y > 0 ? '+' : ''}{data.y.toFixed(1)} yd {data.y > 0 ? 'long' : 'short'}</strong></p>
+                    <p className="text-slate-300">Radial: <strong className="text-slate-100">{data.radialErr.toFixed(1)} yd</strong></p>
+                    {data.totalSpinRpm && <p className="border-t border-slate-600 mt-1 pt-1 text-slate-300">Spin: <strong className="text-slate-100">{Math.round(data.totalSpinRpm)} rpm</strong></p>}
                   </div>
                 );
               }}
             />
             
-            {/* Target crosshair - thin lines */}
-            <ReferenceLine x={0} stroke="#991b1b" strokeWidth={0.5} strokeDasharray="2 2" opacity={0.3} />
-            <ReferenceLine y={0} stroke="#991b1b" strokeWidth={0.5} strokeDasharray="2 2" opacity={0.3} />
+            {/* Target crosshair */}
+            <ReferenceLine x={0} stroke="#ef4444" strokeWidth={0.5} strokeDasharray="2 2" opacity={0.4} />
+            <ReferenceLine y={0} stroke="#ef4444" strokeWidth={0.5} strokeDasharray="2 2" opacity={0.4} />
 
             {/* Custom SVG layer for proper rings */}
             <Customized
@@ -269,7 +258,7 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
                 <Cell 
                   key={`cell-${index}`} 
                   fill={RING_COLORS[entry.ring]}
-                  stroke={entry.ring === 0 ? "#4b5563" : entry.ring === 1 ? "#ca8a04" : entry.ring === 2 ? "#1d4ed8" : "#15803d"}
+                  stroke={entry.ring === 0 ? "#6b7280" : entry.ring === 1 ? "#f59e0b" : entry.ring === 2 ? "#3b82f6" : "#10b981"}
                   strokeWidth={0.5}
                   r={3}
                 />
@@ -279,12 +268,9 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 text-xs text-gray-700 bg-green-50 p-2 rounded border-l-2 border-green-500">
-        <p className="flex items-center gap-1">
-          <span className="text-lg">🎯</span>
-          <span>
-            <strong>Target:</strong> {targetYd} yd. Ring sizes scaled using √ formula
-          </span>
+      <div className="mt-3 text-xs text-slate-400 bg-slate-700/30 p-2 rounded">
+        <p>
+          <strong className="text-slate-300">Target:</strong> {targetYd} yd. Ring sizes scaled using √ formula
         </p>
       </div>
     </div>

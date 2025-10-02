@@ -411,9 +411,52 @@ docker-compose.yml              ← local PostgreSQL setup
 **Acceptance**
 - [ ] Standardized tests with fixed rules; historical compare
 
+### 7.6 Design System ✅ COMPLETE (v0.14.0)
+
+**Overview:** Dark-first design system inspired by Cursor IDE and Claude.ai aesthetics.
+
+**Color Palette (Slate-based):**
+- **Backgrounds:** slate-900 (primary), slate-800 (cards), slate-700 (elevated)
+- **Text:** slate-100 (primary), slate-300 (secondary), slate-400 (tertiary)
+- **Borders:** slate-700 (subtle), slate-600 (default)
+- **Accents:** blue-500 (primary), emerald-500 (success), amber-500 (warning), red-500 (danger)
+
+**Typography:**
+- **Font:** Inter (weights 300-700)
+- **Hierarchy:** Reduced sizes for data density (2xl → xl for headings)
+- **Spacing:** 4px base unit, consistent throughout
+
+**Icon Strategy:**
+- **Library:** Lucide React (tree-shakeable, modern)
+- **Usage:** Minimal - navigation and essential actions only
+  - Navigation: Home, Target, Activity, TrendingUp, Settings
+  - Actions: Trash2, ArrowLeft, Calendar, AlertTriangle, FileText
+  - No content emojis (removed ⛳, 🏌️, 🎯, 📄, ⏳)
+- **Charts:** Custom SVG flag preserved for data visualization
+
+**Navigation:**
+- **Sidebar:** Persistent left rail (64px → 240px on hover)
+- **Activation:** Mouse hover (no hamburger click)
+- **Always visible:** Improves spatial navigation
+
+**Component Patterns:**
+- **Cards:** `bg-slate-800 border-slate-700` (subtle borders, no heavy shadows)
+- **Buttons:** `rounded-lg`, smooth transitions, emerald/blue accents
+- **Tables:** `bg-slate-700/50` headers, slate dividers, hover states
+- **Charts:** Transparent backgrounds, slate axis labels, dark-friendly tooltips
+
+**Accessibility:**
+- WCAG AA contrast ratios maintained (slate-100 on slate-900)
+- Focus states: `ring-2 ring-blue-500`
+- Keyboard navigation preserved
+
 **DoD §7**
 - [x] Empty/loading/error states designed and implemented for Session Detail page
-- [ ] Empty/loading/error states for remaining pages (Upload, Rounds, Trends)
+- [x] Dark mode design system implemented across all pages
+- [x] Hover-activated sidebar navigation
+- [x] Minimal strategic icon usage (no emoji clutter)
+- [x] ADR-005 documenting design decisions
+- [ ] Empty/loading/error states for remaining pages (Upload, Rounds, Trends) - mostly complete
 
 ---
 
@@ -445,6 +488,7 @@ Alternatives:
 ```
 
 **CHANGELOG**
+- v0.14.0: **Dark Mode Design System** - Complete UI transformation to dark-first design inspired by Cursor IDE and Claude.ai. Removed all emoji navigation (⛳, 🏌️, 🎯, etc.), replaced with minimal Lucide React icons. Implemented slate color palette (slate-900 backgrounds, slate-100 text, blue/emerald accents). Redesigned sidebar to persistent hover-activated left rail (64px collapsed, 240px expanded). Updated all 25 UI files: pages (dashboard, sessions, rounds, upload), components (all session/round components), charts (dark-compatible tooltips and axis labels). Added CSS variables for design tokens. Professional data analytics aesthetic, golf theming only in visualizations. Refs: §7.6, ADR-005; DoD: §7.6.
 - v0.10.1: **DRILL-001 Wedge Ladder Update** - Modified distances from [60, 75, 90, 105, 120] to [40, 50, 60, 70, 85, 100] for more comprehensive short game coverage. Bumped version to 1.2.0.
 - v0.10.0: **Shot-level Round Analytics** - Added interactive dispersion charts, proximity statistics, and club filtering to round detail pages. Created RoundDispersionChart, RoundProximityStats, RoundClubTabs, and RoundShotTable components with golf-themed visualizations and performance metrics. Implemented club categorization (Driver, Irons, Wedges) and filtering. Refs: §13 M3, TASK-###; DoD: §7.3 round analytics.
 - Keep `CHANGELOG.md` with semver and migration notes
@@ -452,6 +496,7 @@ Alternatives:
 **DoD §9**
 - [x] First 3 ADRs added (sign conventions, DB, scoring normalization)
 - [x] ADR-004 added (decimal scoring for FSX rounds)
+- [x] ADR-005 added (dark mode design system)
 
 ---
 

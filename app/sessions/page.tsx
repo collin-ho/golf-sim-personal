@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { ScoreButton } from "@/components/ScoreButton";
 import { DeleteButton } from "@/components/DeleteButton";
+import { Sidebar } from "@/components/Sidebar";
 
 type Session = {
   id: string;
@@ -35,62 +36,66 @@ export default function SessionsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-2xl mb-4">⏳</div>
-          <p className="text-gray-600">Loading...</p>
+      <>
+        <Sidebar />
+        <div className="min-h-screen bg-slate-900 pl-16 flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-slate-400">Loading...</p>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <div className="flex justify-between items-start">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                All Practice Sessions
-              </h1>
-              <p className="text-gray-600">
-                View all your golf practice sessions analyzed and scored.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <Link
-                href="/"
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 font-medium"
-              >
-                ← Back to Dashboard
-              </Link>
-              <Link
-                href="/upload"
-                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 font-medium"
-              >
-                + Upload Session
-              </Link>
+    <>
+      <Sidebar />
+      <div className="min-h-screen bg-slate-900 pl-16">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
+            <div className="flex justify-between items-start">
+              <div>
+                <h1 className="text-2xl font-bold text-slate-100 mb-2">
+                  All Practice Sessions
+                </h1>
+                <p className="text-slate-400 text-sm">
+                  View all your practice sessions analyzed and scored.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Link
+                  href="/"
+                  className="px-4 py-2 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors font-medium text-sm"
+                >
+                  ← Dashboard
+                </Link>
+                <Link
+                  href="/upload"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
+                >
+                  Upload Data
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Practice Sessions ({sessions.length})
-          </h2>
+          <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+            <h2 className="text-lg font-semibold text-slate-100 mb-4">
+              Sessions ({sessions.length})
+            </h2>
 
-          {sessions.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-gray-500 mb-4">No sessions found.</p>
-              <p className="text-sm text-gray-400">
-                Import a session using:{" "}
-                <code className="bg-gray-100 px-2 py-1 rounded">
-                  npm run import:practice --file fixtures/practice/wedge_combine_30_shots.csv
-                </code>
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
+            {sessions.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-slate-400 mb-4">No sessions found.</p>
+                <p className="text-sm text-slate-500">
+                  Import a session using:{" "}
+                  <code className="bg-slate-700 px-2 py-1 rounded text-slate-300 text-xs">
+                    npm run import:practice --file fixtures/practice/wedge_combine_30_shots.csv
+                  </code>
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
               {sessions.map((session: Session) => {
                 const envJson = session.envJson || {};
                 const fileName = envJson.source_file || '';
@@ -101,28 +106,28 @@ export default function SessionsPage() {
                   <Link
                     key={session.id}
                     href={`/sessions/${session.id}`}
-                    className="block p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:shadow-md transition"
+                    className="block p-4 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-colors"
                   >
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h3 className="text-lg font-semibold text-gray-900">
+                          <h3 className="text-base font-semibold text-slate-100">
                             {session.drill?.name || "Practice Session"}
                           </h3>
-                          <span className="text-xs text-gray-400 font-mono">
+                          <span className="text-xs text-slate-500 font-mono">
                             #{sessionId}
                           </span>
                         </div>
-                        <p className="text-sm text-gray-600 mb-1">
+                        <p className="text-sm text-slate-400 mb-1">
                           {sessionTime} • {session._count.shots} shots
                         </p>
                         {fileName && (
-                          <p className="text-xs text-gray-500">
-                            📁 {fileName}
+                          <p className="text-xs text-slate-500">
+                            {fileName}
                           </p>
                         )}
                         {session.notes && (
-                          <p className="text-xs text-gray-600 mt-1 italic">
+                          <p className="text-xs text-slate-400 mt-1 italic">
                             "{session.notes.slice(0, 60)}{session.notes.length > 60 ? '...' : ''}"
                           </p>
                         )}
@@ -130,10 +135,10 @@ export default function SessionsPage() {
                       <div className="flex items-center gap-2 ml-4">
                         {session.scores[0] && (
                           <div className="text-right">
-                            <div className="text-2xl font-bold text-blue-600">
+                            <div className="text-2xl font-bold text-emerald-400">
                               {session.scores[0].normalizedScore.toFixed(1)}
                             </div>
-                            <div className="text-xs text-gray-500">/100</div>
+                            <div className="text-xs text-slate-500">/100</div>
                           </div>
                         )}
                         {!session.scores[0] && (
@@ -149,11 +154,12 @@ export default function SessionsPage() {
                   </Link>
                 );
               })}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 

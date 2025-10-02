@@ -28,23 +28,20 @@ export function TargetTabs({
   const isAllSelected = selectedTarget === null;
 
   return (
-    <div className="bg-white rounded-lg shadow p-3 mb-3 border border-gray-200">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-lg">🎯</span>
-        <h3 className="text-sm font-bold text-gray-900">Filter by Target</h3>
-      </div>
+    <div className="bg-slate-800 rounded-lg border border-slate-700 p-3 mb-3">
+      <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-2">Filter by Target</h3>
 
       <div className="flex flex-wrap gap-1.5">
         {/* "All Wedges" Tab */}
         <button
           onClick={() => onSelectTarget(null)}
-          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
             isAllSelected
-              ? "bg-blue-600 text-white shadow"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              ? "bg-blue-600 text-white"
+              : "bg-slate-700 text-slate-300 hover:bg-slate-600"
           }`}
         >
-          All Wedges ({totalShots})
+          All ({totalShots})
         </button>
 
         {/* Per-Target Tabs */}
@@ -54,10 +51,10 @@ export function TargetTabs({
             <button
               key={target.targetYd}
               onClick={() => onSelectTarget(target.targetYd)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 isSelected
-                  ? "bg-green-600 text-white shadow"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
               }`}
             >
               {target.club} - {target.targetYd}yd ({target.shotCount})
