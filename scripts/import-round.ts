@@ -83,11 +83,14 @@ async function importRoundCSV() {
   const fsxSessionId = firstRow.session_id || null;
   const courseName = firstRow.session_course || null;
   const sessionDate = firstRow.session_date || null;
+  const sessionPar = firstRow.session_par || null;
+  const sessionTees = firstRow.session_tees || null;
 
   console.log(`🏌️  Round Info:`);
   console.log(`   FSX Session: ${fsxSessionId || '(not set)'}`);
   console.log(`   Course: ${courseName || '(not set)'}`);
   console.log(`   Date: ${sessionDate || '(not set)'}`);
+  console.log(`   Par: ${sessionPar || '(not set)'} • Tees: ${sessionTees || '(not set)'}`);
   console.log();
 
   // Get or create user
@@ -137,6 +140,7 @@ async function importRoundCSV() {
     data: {
       userId: actualUserId,
       course: courseName,
+      tees: sessionTees,
       date: sessionDate ? new Date(sessionDate) : new Date(),
       weatherJson: {
         fsx_session_id: fsxSessionId,
@@ -171,6 +175,31 @@ async function importRoundCSV() {
       const firstShot = holeShots[0];
 
       // Create RoundHole record
+      // Use scraped hole_score if available (decimal scores from FSX scorecard)
+      // Otherwise calculate: shots in CSV + auto putts
+      // Refs: ADR-004 (Decimal Scoring)
+      const holeScore = firstShot.hole_score ?? (holeShots.length + (firstShot.auto_putt_strokes || 0));
+
+      // Calculate FIR (par 4/5 only, tee shot must land in Fairway)
+      let fir: boolean | null = null;
+      const holePar = firstShot.hole_par;
+      if (holePar === 4 || holePar === 5) {
+        const teeShot = holeShots[0];
+        fir = teeShot.result === 'Fairway';
+      }
+
+      // Calculate GIR (reached green in regulation: par - 2 or fewer strokes)
+      let gir: boolean | null = null;
+      if (holePar) {
+        const greenShotIndex = holeShots.findIndex((s: any) => s.result === 'Green');
+        if (greenShotIndex >= 0) {
+          const shotsToGreen = greenShotIndex + 1;
+          gir = shotsToGreen <= (holePar - 2);
+        } else {
+          gir = false; // Never reached green
+        }
+      }
+
       const roundHole = await prisma.roundHole.upsert({
         where: {
           roundId_hole: {
@@ -180,12 +209,18 @@ async function importRoundCSV() {
         },
         update: {
           par: firstShot.hole_par || null,
+          score: holeScore,
+          fir,
+          gir,
         },
         create: {
           roundId: round.id,
           hole: holeNumber,
           par: firstShot.hole_par || null,
+          score: holeScore,
           putts: firstShot.auto_putt_strokes || null,
+          fir,
+          gir,
         },
       });
 

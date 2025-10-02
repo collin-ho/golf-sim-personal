@@ -205,7 +205,7 @@ model RoundHole {
   hole      Int      // 1-18
   par       Int?
   yardage   Int?
-  score     Int?
+  score     Float?   // FSX uses decimal scores (e.g., 5.1, 4.4) - ADR-004
   putts     Int?
   penalties Int      @default(0)
   fir       Boolean? // Fairway in regulation

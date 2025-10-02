@@ -9,10 +9,13 @@ export const zRoundShot = z.object({
   session_id: z.string().nullable().optional(),
   session_course: z.string().nullable().optional(),
   session_date: z.string().nullable().optional(),
+  session_par: z.number().int().min(54).max(90).nullable().optional(),
+  session_tees: z.string().nullable().optional(),
   
   // Hole context
   hole: z.number().int().min(1).max(18),
   hole_par: z.number().int().min(3).max(5).nullable().optional(),
+  hole_score: z.number().nullable().optional(), // FSX decimal scores (e.g., 5.1, 4.4) - ADR-004
   auto_putt_strokes: z.number().int().min(0).nullable().optional(),
   
   // Shot identifiers
