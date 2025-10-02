@@ -319,19 +319,28 @@ docker-compose.yml              ← local PostgreSQL setup
 **DoD §6**
 - [x] Idempotent ingestion (session hash + shot dedupe keys)
 - [x] Clear error messages and recovery path (CLI logging)
+- [x] Upload wizard UI (drag-drop, preview, mapping, save) - v0.8.0
 
 ---
 
 ## 7) Feature Specs (pages)
 
-### 7.1 Today
+### 7.1 Today / Dashboard ✅ COMPLETE
 **Stories**
 - As a user, I see my suggested drill and quick upload.
+- As a user, I see a modern dashboard with practice and round analytics at a glance.
 **Acceptance**
-- [ ] Suggestion algorithm based on weakest 2 skills in last 4 weeks
-- [ ] Upload CTA visible
+- [x] Upload CTA visible (Train button added, drill selection flow implemented)
+- [x] Hamburger menu with sidebar navigation (Dashboard, Practice Sessions, Rounds, Trends*, Settings*)
+- [x] Quick stats cards showing practice stats (sessions, balls hit, most used club), rounds stats, recent score
+- [x] Recent practice sessions card (last 5) with scores and quick actions
+- [x] Recent rounds card (last 5) with FIR%/GIR% stats
+- [x] Responsive 2-column grid layout (desktop) that stacks on mobile
+- [x] "View All" links to dedicated /sessions and /rounds pages
+- [ ] Suggestion algorithm based on weakest 2 skills in last 4 weeks (deferred for v1.1)
 
-### 7.2 Upload & Mapping Wizard
+### 7.2 Upload & Mapping Wizard ✅ COMPLETE
+
 **Stories**
 - As a user, I upload a CSV and see a preview of all shots with clubs and metrics
 - As a user, I can select which shots to include (exclude warm-ups or bad data)
@@ -339,20 +348,28 @@ docker-compose.yml              ← local PostgreSQL setup
 - As a user, I see warnings when shot counts don't match drill expectations
 
 **Acceptance**
-- [ ] CSV file upload with drag-drop or file picker
-- [ ] Preview table showing all shots (shot #, club, carry, offline, spin, flags)
-- [ ] Drill selection dropdown
-- [ ] Interactive shot-to-target mapping:
+- [x] CSV file upload with drag-drop or file picker
+- [x] Preview table showing all shots (shot #, club, carry, offline, spin, flags)
+- [x] Drill selection dropdown
+- [x] Interactive shot-to-target mapping:
   - Auto-detect club groups and suggest shot ranges
-  - Manual override: drag/select to assign shots to targets
-  - Show warnings: "Expected 10 SW shots, found 12" with ability to select
+  - Manual override via dropdown to assign shots to targets
+  - Show warnings: "Expected 10 SW shots, found 12" with validation messages
   - Allow partial mapping (skip targets with no data)
-- [ ] Validation:
+- [x] Validation:
   - Highlight outliers in preview (low spin, extreme launch)
   - Show club mismatch warnings
   - Confirm before saving
-- [ ] Live dispersion preview (after mapping)
-- [ ] Save session with user-confirmed target mappings
+- [ ] Live dispersion preview (after mapping) - DEFERRED to v1.1
+- [x] Save session with user-confirmed target mappings
+
+**Implementation Details (v0.8.0):**
+- Multi-step wizard: Upload → Preview → Select Drill → Map Shots → Confirm → Save
+- Clickable step indicators for navigation
+- Auto-mapping using drill's `upload_criteria.club_to_target`
+- Session created with shots + session_targets in single transaction
+- Default user created automatically (until Clerk auth integration)
+- Test fixtures in `/fixtures/practice/wizard/` for 6 scenarios
 
 **Real-World Scenarios:**
 1. **Extra warm-up shots:** CSV has 33 shots, drill expects 30 → select shots 4-33
@@ -428,10 +445,13 @@ Alternatives:
 ```
 
 **CHANGELOG**
+- v0.10.1: **DRILL-001 Wedge Ladder Update** - Modified distances from [60, 75, 90, 105, 120] to [40, 50, 60, 70, 85, 100] for more comprehensive short game coverage. Bumped version to 1.2.0.
+- v0.10.0: **Shot-level Round Analytics** - Added interactive dispersion charts, proximity statistics, and club filtering to round detail pages. Created RoundDispersionChart, RoundProximityStats, RoundClubTabs, and RoundShotTable components with golf-themed visualizations and performance metrics. Implemented club categorization (Driver, Irons, Wedges) and filtering. Refs: §13 M3, TASK-###; DoD: §7.3 round analytics.
 - Keep `CHANGELOG.md` with semver and migration notes
 
 **DoD §9**
-- [ ] First 3 ADRs added (sign conventions, DB, scoring normalization)
+- [x] First 3 ADRs added (sign conventions, DB, scoring normalization)
+- [x] ADR-004 added (decimal scoring for FSX rounds)
 
 ---
 
@@ -493,17 +513,30 @@ Alternatives:
 - [x] Session target mapping (auto-generated from drill definitions)
 - [x] Drill loader (JSON → database)
 - [x] Round CSV importer with hole grouping
-- [ ] Upload wizard UI (deferred to v1.0 - CLI sufficient for MVP)
+- [x] Upload wizard UI - completed in M2 v0.8.0
 
-**Milestone M2 – Visualize** 🚧 IN PROGRESS
+**Milestone M2 – Visualize** ✅ COMPLETE
 - [x] Session detail page (§7.3) - dispersion scatter, proximity table, stats ✅ COMPLETE
   - [x] Interactive target filtering with tabs
   - [x] Golf-themed dispersion chart with proper SVG rings
   - [x] 2-column compact layout
   - [x] Enhanced tooltips with carry/spin data
 - [x] Sessions list page (homepage) - view all practice sessions ✅
-- [ ] Upload wizard (§7.2) - interactive CSV upload with shot mapping (NEXT)
-- [ ] Rounds list page - view all rounds
+- [x] Upload wizard (§7.2) - interactive CSV upload with shot mapping ✅ COMPLETE
+  - [x] CSV drag-and-drop upload with proper event handling
+  - [x] Shot preview table with selection/deselection
+  - [x] Drill selection from database
+  - [x] Auto-detect club groups and smart target mapping
+  - [x] Validation warnings (shot counts, club mismatches)
+  - [x] Confirm step with session summary
+  - [x] API route for session creation with shots + targets
+  - [x] Clickable step navigation (go back to previous steps)
+  - [x] Test fixtures for 6 real-world scenarios
+
+**Milestone M3 – Rounds & Analytics**
+- [x] Rounds list page - view all rounds ✅
+- [x] Round detail page - hole-by-hole scorecard with stats ✅
+- [x] Shot-level round analytics - dispersion charts, proximity stats, club filtering ✅
 - [ ] Trends page (§7.4) - rolling 4-week medians (deferred to v1.1)
 - [ ] Combines page (§7.5) - historical compare (deferred to v1.1)
 
@@ -629,6 +662,59 @@ Then: depth_err = -6, lat_err = +6, radial ≈ 8.49 yd, ring = 25 ft (pass)
 ```
 
 **LLM rule:** When adding a drill, the agent **must**: (1) create file from template, (2) append entry to `/drills/index.json`, (3) add tests, (4) update §2 if new skills are referenced.
+
+---
+
+## 16.1) Upload Mapping Strategies (v0.10.1)
+
+**Decision:** Use **Extended Drill-Level Configuration** (Option 1) for upload mapping strategies. Each drill defines its `upload_criteria` with a `mapping_type` field indicating the strategy.
+
+### Strategy Types
+
+#### `club_to_target` (DRILL-003)
+**Groups shots by club first, then assigns to fixed targets.**
+```json
+"upload_criteria": {
+  "mapping_type": "club_to_target",
+  "club_to_target": {
+    "LW": 80,
+    "SW": 100,
+    "GW": 115
+  },
+  "shots_per_club": 10
+}
+```
+**Use when:** Drill tests control at specific distances per club (e.g., LW control at 80yd, SW at 100yd).
+
+#### `sequential_distances` (DRILL-001)
+**Assigns shots sequentially to distance-ordered targets regardless of club.**
+```json
+"upload_criteria": {
+  "mapping_type": "sequential_distances",
+  "total_shots": 18,
+  "shots_per_distance": 3
+}
+```
+**Use when:** Drill focuses on distance progression regardless of club used (e.g., wedge ladder from 40-100yd).
+
+### Alternative Options Considered (v0.10.1 Discussion)
+
+#### Option 2: Global Mapping Registry
+Create `/lib/upload-mapping-strategies.ts` with predefined strategies. Drills reference: `"mapping_strategy": "sequential_distances"`.
+
+**Pros:** DRY, centralized logic, easy to add new strategies.  
+**Cons:** Adds indirection, overkill with 3 drills.
+
+#### Option 3: Hybrid Approach
+Keep simple mappings in drill `upload_criteria`, complex ones in registry.
+
+**Decision:** **Option 1** chosen for v0.10.1.
+- Current per-drill config works and is clear
+- Easy to refactor to Option 2 later if patterns emerge
+- Each drill's upload behavior is explicit and testable
+- No premature optimization with 3 drills
+
+**Future:** Reconsider Option 2 if >5 drills need similar mapping logic.
 
 ---
 
@@ -1165,4 +1251,15 @@ session_id,session_course,session_date,hole,hole_par,auto_putt_strokes,shot,shot
 - v0.6.9: Rings rendering fix - Wrapped RingsLayer with Recharts Customized component to properly inject SVG layer into chart render tree. Fixed axis map access using Object.values() for proper coordinate calculation. Removed unused defs block.
 - v0.7.0: Final chart scaling & ring visibility (§7.3 visuals) - Chart boundary now matches green boundary (maxRadius = 12 yd, not 15.6 yd): green fills 100% of chart area, no wasted space. Removed redundant green circle (chart bounds = putting surface). Bolder interior rings for visibility: strokeWidth 0.5→1.2, dash 3,2, opacity 0.8 (solid enough to see, subtle enough not to dominate). Result: Clean professional appearance - chart shows exactly the green area, scoring rings are visible guides, shots stand out clearly.
 - v0.7.1: **M2 Session Detail COMPLETE** - Marked §7.3 v1.2 complete with all enhancements. Session detail page fully functional with interactive filtering, proper club-to-target mapping (DRILL-003: LW→80yd, SW→100yd, GW→115yd), golf-themed UI, and professional dispersion visualization. Ready for next M2 feature: Upload Wizard (§7.2).
+- v0.8.0: **M2 Upload Wizard COMPLETE** (§7.2) - Implemented full 5-step upload wizard: (1) CSV drag-and-drop with proper event handling to prevent browser from opening files, (2) Preview table with shot selection/deselection and outlier warnings, (3) Drill selection from database with drill details, (4) Smart shot-to-target mapping with auto-detection of club groups and auto-mapping via `upload_criteria.club_to_target`, (5) Confirm step with session summary and notes field. Created `/app/upload/page.tsx` (client component with useState), `/app/api/upload/route.ts` (session creation with transaction), `/app/api/drills/route.ts` and `/app/api/drills/[id]/route.ts` (drill endpoints supporting both drillCode and database id lookup). Enhanced DRILL-003 with `upload_criteria` field defining expected clubs, club-to-target mapping, shot counts. Created 6 test fixtures in `/fixtures/practice/wizard/` covering real-world scenarios (perfect 30 shots, extra warmups, incomplete drill, wrong club, mixed order, partial drill). Added clickable step navigation, validation warnings, and proper error handling. Sessions created with default demo user (temporary until Clerk auth). **KNOWN ISSUE**: Session redirect not working yet, manual scoring still required via CLI. **M2 Milestone 100% complete** - all visualize features done. Refs: §7.2, §13 M2, Implementation Manual §1-6.
+- v0.8.1: **Shot Renumbering & Tab Order Fix** (§7.2 post-implementation) - Critical fix for mixed-order CSVs: Upload API now renumbers shots sequentially by club group (sorted by target distance) to ensure proper session_target alignment. Example: scrambled input (SW shot 1, LW shot 2, GW shot 3...) gets renumbered to LW: 1-10, SW: 11-20, GW: 21-30. Session detail page now sorts targets by distance before rendering tabs, ensuring consistent LW → SW → GW display order. Fixes issue where mixed-order uploads showed incorrect shot counts per tab and dispersion charts displayed all 30 shots regardless of filter. Preserves original shot numbers in `sessions.envJson.original_shot_numbers` for debugging. Refs: Blueprint v0.6.3 club-to-target mapping, §7.2, §7.3.
+- v0.8.2: **Navigation & Session Labels UX** (§7 UX improvements) - Added "Back to Home" link on session detail page for easy navigation. Enhanced session list with richer identifying information: (1) Full timestamp with time ("Sep 30, 2025 at 11:45 PM" instead of just date), (2) Session ID suffix (last 6 chars, e.g., #s6s9fb), (3) Source file name from envJson (e.g., "📁 wedge_combine_perfect_30.csv"), (4) Notes preview (first 60 chars if present), (5) "Not scored" indicator for sessions pending scoring. Enables distinguishing multiple sessions from same day. Refs: §7.1, §7.3 navigation improvements.
+- v0.8.3: **Auto-Scoring Integration** (§7.2 completion) - Integrated scoring engine into upload API workflow for immediate session scoring. Upload API now: (1) Creates session + shots + targets in transaction (atomic), (2) Parses `drill.rulesJson` from database to get DrillRules, (3) Calls `scoreSession()` synchronously after transaction commit (~15-30ms overhead), (4) Saves Score record via upsert to `scores` table, (5) Returns scored session data with `normalizedScore` in response. Error handling: Session creation failures return 500; scoring failures save session successfully but return `scored: false` flag (allows manual CLI retry without losing data). Frontend updated to show scoring success message. **Eliminates manual CLI scoring requirement** - complete end-to-end workflow from CSV upload → saved + scored session → redirect to detail page with score visible. Performance: Scoring is 100% synchronous pure computation (no async/await), tested <30ms for 30 shots. Score calculation isolated outside transaction for failure resilience per Blueprint §4 architecture principles. Refs: §4 (Scoring Engine), §6 (Upload), §7.2 (Upload Wizard), Implementation Manual §4.
+- v0.8.4: **Manual Score Button & API** (§7.1 UX) - Added on-demand scoring for existing sessions: (1) Created `/app/api/sessions/[id]/score/route.ts` POST endpoint that scores any session with drill + targets defined, (2) Created `ScoreButton` client component with loading state and error handling, (3) Replaced "Not scored" static text on homepage with interactive "🎯 Score Now" button, (4) Button prevents Link navigation, calls score API, shows success alert, refreshes page to display new score. Updated Zod `DrillRules` schema to include `quality_gates` and `upload_criteria` fields (fixes TypeScript errors). Updated upload wizard success message from yellow warning to green confirmation. Enables users to retroactively score old sessions or retry failed auto-scoring. Tested: 15ms scoring duration for 30-shot session. Refs: §7.1 (Homepage), §7.2 (Upload), Implementation Manual §5.
+- v0.9.0: **M3 Rounds List & Detail Pages** (§13 M3 start) - Implemented course round analytics UI following Implementation Manual workflow: (1) Created `/app/api/rounds/route.ts` GET endpoint listing all rounds with calculated stats (score to par, holes played, shot counts), (2) Created `/app/api/rounds/[id]/route.ts` GET endpoint with full round data + computed stats (FIR%, GIR%, total putts, putts/hole), (3) Built `/app/rounds/page.tsx` server component displaying rounds in card layout with course, date, score, tees, slope/rating, (4) Built `/app/rounds/[id]/page.tsx` with round summary stats cards (Score, FIR, GIR, Putts) and hole-by-hole scorecard table showing par/score/putts/FIR/GIR per hole, (5) Added "🏌️ View Rounds" navigation button on homepage. Uses existing Round/RoundHole/RoundShot schema and CLI importer from M1. Empty states guide users to import fixture. Shot-level analytics (proximity, dispersion) deferred to future iteration. **M3 Rounds foundation complete** - rounds are now viewable alongside practice sessions. Refs: §13 M3, Appendix E (Round CSV Format), Implementation Manual §5 (API CRUD).
+- v0.9.1: **FSX Round Scraper Fixes** (§13 M3 data quality) - Fixed critical bugs in `/tools/fsx_round_export.js` scraper that caused missing course/date/tees data: (1) Updated scorecard summary parsing to use correct `.scorecard-summary-container` and `.scorecard-summary-item` selectors (previously looked for non-existent `.session-info-course-text`), now extracts Course, Date, Par, and Tee Name correctly, (2) Added session settings extraction from `.scorecard-settings-item` elements capturing weather/conditions (Temp, Wind, Elevation, Green Speed, Time of Day, etc.) for future analytics, (3) Fixed critical typo on line 114: `them = parTxt.match(...)` → `const m = parTxt.match(...)` that broke hole par parsing, (4) Added `session_par` and `session_tees` fields to CSV output and keep set, (5) Enhanced console logging with detailed summary showing course, date, par, tees, weather data. Updated `/schemas/zod/round.ts` to include `session_par` (int 54-90) and `session_tees` (string) fields. Updated `/scripts/import-round.ts` to extract and log new fields, and set `Round.tees` from CSV data. **Fixes "Unknown Course" issue** - scraper now properly extracts all session metadata from FSX scorecard page structure. Refs: Appendix E.2 (Round CSV Format), §13 M3.
+- v0.9.2: **Delete Functionality for Sessions & Rounds** (§7 UX, §13 M3) - Added delete capability with confirmation dialogs for easy data management and testing: (1) Created `DeleteButton` client component with "Are you sure?" confirmation dialog, loading states, and error handling, (2) Added DELETE method to `/app/api/sessions/[id]/route.ts` that removes session and cascades to shots, scores, and targets (logs deletion with counts), (3) Added DELETE method to `/app/api/rounds/[id]/route.ts` that removes round and cascades to holes and shots (logs deletion with course name), (4) Integrated delete buttons on homepage sessions list and rounds list page positioned next to scores/buttons, (5) Delete button prevents Link navigation via stopPropagation, calls API, refreshes page on success. **Enables re-uploading same session/round** - deleting removes idempotency hash from database, allowing fresh imports for testing. Cascading deletes configured in Prisma schema ensure complete cleanup. Refs: §5 (Domain Model), §7.1 (Homepage), §13 M3 (Rounds).
+- v0.9.3: **Unified Upload Wizard with Auto-Detection** (§7.2, §13 M3 completion) - Extended upload wizard to handle both practice sessions AND rounds with smart CSV type detection: (1) Auto-detects CSV type by checking for 'hole' and 'result' columns (round) vs practice headers, (2) Created `/app/api/rounds/upload/route.ts` POST endpoint that processes round CSVs, groups shots by hole, calculates hole scores correctly (shots in CSV + auto_putt_strokes, since FSX CSV only contains shots hit, not putted), FIR (tee shot result on par 4/5), GIR (reached green in regulation = par-2 or fewer shots), saves Round + RoundHole + RoundShot records in transaction with idempotency via fsx_session_id, (3) Added `RoundConfirmStep` component that calculates and displays projected score correctly (groups shots by hole, sums shots + putts per hole), shows score relative to par (e.g., "73 (+1)"), displays breakdown of shots hit (50) vs auto putts (21), (4) Updated wizard step indicators to show Upload → Confirm for rounds (skips Preview/Drill/Mapping steps - not applicable), (5) Dynamic page title and subtitle based on detected type. **Critical fix:** Updated both upload API and CLI importer (`/scripts/import-round.ts`) to calculate hole score as `holeShots.length + autoPutts` - previous logic only counted shots and showed 50 instead of actual golf score. Also added FIR/GIR calculation to CLI importer. **Completes round upload workflow** - users can now upload rounds via UI alongside practice sessions. Round CSVs from updated scraper (v0.9.1) import with full metadata and correct scoring. Refs: §13 M3, Appendix E, Implementation Manual §4.
+- v0.9.4: **Decimal Hole Scores Support** (§13 M3 data accuracy, ADR-004) - Fixed schema limitation that truncated FSX decimal hole scores: (1) Created ADR-004 documenting FSX decimal scoring system (scores like 5.1, 4.4, 3.7 vs traditional integer golf), (2) Updated Prisma schema `RoundHole.score` from `Int?` to `Float?` with migration `20251001030450_decimal_hole_scores`, (3) Enhanced scraper (`/tools/fsx_round_export.js`) to extract actual hole scores from FSX scorecard table (finds row with "Me", parses all <td> values with decimals), added `hole_score` field to CSV output with proper decimal preservation, (4) Updated both importers to use scraped `hole_score` if available (preserves FSX decimals like 5.1), fallback to calculated `shots + putts` for backwards compatibility, (5) Updated Zod schema to accept `hole_score: z.number()` (not `.int()`), (6) Updated UI display to show decimals with `.toFixed(1)` formatting in round detail page (hole table and summary card) and rounds list. **Fixes total score accuracy** - round totals now match FSX exactly (78.5 instead of 71 or 79), preserves FSX's penalty/simulation scoring logic. Tested with Teton Pines round showing correct decimal scores per hole. Refs: §13 M3, Appendix E, Implementation Manual §2 (Schema Changes), ADR-004.
+- v0.10.0: **Dashboard Redesign** (§7.1 complete) - Transformed home page from basic list to modern information-dense dashboard: (1) Created `/components/Sidebar.tsx` with slide-in navigation menu (hamburger icon, backdrop overlay, active state highlighting), (2) Redesigned top navigation bar with hamburger menu, app title, Train/Upload buttons, (3) Added quick stats cards row showing: Practice Stats (total sessions, last session date, total balls hit, most used club), Rounds Stats (total rounds, last round date), Recent Score (latest practice score/100), (4) Implemented 2-column main content grid: left = Recent Practice Sessions card (last 5 with scores, delete buttons, "View All" link), right = Recent Rounds card (last 5 with FIR%/GIR%, delete buttons, "View All" link), (5) Created `/app/sessions/page.tsx` dedicated page for viewing all practice sessions (accessible via sidebar or "View All" link), (6) Responsive design: 2-column layout on desktop (lg), stacks vertically on mobile/tablet, (7) Maintained guided training flow (Train → drill selection → instructions → upload). **Removes standalone "View Rounds" button** - rounds now integrated into dashboard with better context. Uses `date-fns` for relative time display ("2 days ago"). Calculates most used club from session metadata. Refs: §7.1, Implementation Manual §6 (UI).
 
