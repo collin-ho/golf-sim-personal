@@ -2,6 +2,13 @@
   "version": "1.0.0",
   "drills": [
     {
+      "id": "DRILL-000",
+      "name": "Free Practice",
+      "path": "./DRILL-000.json",
+      "status": "active",
+      "skills": []
+    },
+    {
       "id": "DRILL-001",
       "name": "Wedge Ladder",
       "path": "./DRILL-001.json",

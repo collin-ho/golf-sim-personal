@@ -11,8 +11,8 @@ type DrillDefinition = {
   id: string;
   name: string;
   description: string;
-  distances_yd: number[];
-  shots_per_distance: number;
+  distances_yd?: number[];
+  shots_per_distance?: number;
   upload_criteria?: {
     mapping_type: string;
     club_to_target?: Record<string, number>;
@@ -186,8 +186,10 @@ export default function HomePage() {
 
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {drills.map(drill => {
-                  const totalShots = drill.distances_yd.length * drill.shots_per_distance;
-                  const distancesText = drill.distances_yd.join(', ') + 'yd';
+                  // Safe access with fallbacks for drills without structure (e.g., DRILL-000)
+                  const hasStructure = Array.isArray(drill.distances_yd) && drill.distances_yd.length > 0;
+                  const totalShots = hasStructure ? drill.distances_yd.length * (drill.shots_per_distance || 0) : null;
+                  const distancesText = hasStructure ? drill.distances_yd.join(', ') + 'yd' : null;
 
                   return (
                     <div
@@ -201,10 +203,16 @@ export default function HomePage() {
                       <p className="text-sm text-slate-300 mb-3">
                         {drill.description}
                       </p>
-                      <div className="text-xs text-slate-400 space-y-1">
-                        <div>{totalShots} shots across {drill.distances_yd.length} distances</div>
-                        <div>{distancesText}</div>
-                      </div>
+                      {hasStructure ? (
+                        <div className="text-xs text-slate-400 space-y-1">
+                          <div>{totalShots} shots across {drill.distances_yd.length} distances</div>
+                          <div>{distancesText}</div>
+                        </div>
+                      ) : (
+                        <div className="text-xs text-slate-400">
+                          Flexible practice - no predefined structure
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -495,7 +503,17 @@ function DrillInstructions({
   const getShotInstructions = () => {
     const { distances_yd, shots_per_distance, upload_criteria } = drill;
 
-    if (upload_criteria?.mapping_type === 'sequential_distances') {
+    // Handle flexible/unstructured drills (e.g., DRILL-000)
+    if (upload_criteria?.mapping_type === 'flexible_clusters') {
+      return ['Upload any practice session - targets will be automatically created from your shots'];
+    }
+
+    // Handle structured drills
+    if (!Array.isArray(distances_yd) || distances_yd.length === 0) {
+      return ['Upload your practice session'];
+    }
+
+    if (upload_criteria?.mapping_type === 'sequential_distances' && shots_per_distance) {
       return distances_yd.map((distance, i) => {
         const startShot = i * shots_per_distance + 1;
         const endShot = (i + 1) * shots_per_distance;
@@ -503,12 +521,12 @@ function DrillInstructions({
       });
     } else if (upload_criteria?.mapping_type === 'club_to_target' && upload_criteria.club_to_target) {
       return Object.entries(upload_criteria.club_to_target).map(([club, distance]) => {
-        const shotCount = upload_criteria.shots_per_club || drill.shots_per_distance;
+        const shotCount = upload_criteria.shots_per_club || shots_per_distance || 0;
         return `${club}: ${shotCount} shots at ${distance}yd`;
       });
     }
 
-    return distances_yd.map(distance => `${shots_per_distance} shots at ${distance}yd`);
+    return distances_yd.map(distance => `${shots_per_distance || '?'} shots at ${distance}yd`);
   };
 
   return (
@@ -539,9 +557,11 @@ function DrillInstructions({
               </li>
             ))}
           </ul>
-          <p className="text-slate-300 mt-3 font-medium text-sm">
-            Total: {drill.distances_yd.length * drill.shots_per_distance} shots
-          </p>
+          {Array.isArray(drill.distances_yd) && drill.distances_yd.length > 0 && drill.shots_per_distance && (
+            <p className="text-slate-300 mt-3 font-medium text-sm">
+              Total: {drill.distances_yd.length * drill.shots_per_distance} shots
+            </p>
+          )}
         </div>
       </div>
 

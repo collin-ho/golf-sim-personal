@@ -11,11 +11,28 @@ export async function GET() {
       orderBy: { name: "asc" },
     });
 
-    // Parse rulesJson for each drill
-    const parsedDrills = drills.map(drill => ({
-      ...drill,
-      ...((drill.rulesJson as any) || {}),
-    }));
+    // Parse rulesJson for each drill, filtering out null values
+    const parsedDrills = drills.map(drill => {
+      const rulesJson = (drill.rulesJson as any) || {};
+      
+      // Start with base drill properties, then add non-null rulesJson properties
+      const result: any = {
+        id: drill.drillCode || drill.id,
+        name: drill.name,
+        description: drill.description,
+        status: drill.status,
+        version: drill.version,
+      };
+      
+      // Add non-null properties from rulesJson
+      for (const [key, value] of Object.entries(rulesJson)) {
+        if (value !== null && value !== undefined && !['id', 'name', 'description', 'status', 'version'].includes(key)) {
+          result[key] = value;
+        }
+      }
+
+      return result;
+    });
 
     return NextResponse.json(parsedDrills);
   } catch (error) {

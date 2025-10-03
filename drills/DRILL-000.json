@@ -1,0 +1,20 @@
+{
+  "id": "DRILL-000",
+  "version": "1.0.0",
+  "status": "active",
+  "name": "Free Practice",
+  "description": "Upload any practice session - no structure required. Collects data for analysis without scoring.",
+  "distances_yd": null,
+  "shots_per_distance": null,
+  "scoring": null,
+  "quality_gates": null,
+  "upload_criteria": {
+    "mapping_type": "flexible_clusters",
+    "allow_partial": true,
+    "required_fields": ["club", "carry_yd", "offline_yd"]
+  },
+  "windows": null,
+  "fairway_width_yd": null,
+  "aim_line_deg": 0,
+  "notes": "Generic drill for unstructured practice sessions. No predefined targets or scoring rules. Allows shot filtering/removal during upload. Provides full analytics and metrics without gamification."
+}

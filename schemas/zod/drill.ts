@@ -29,14 +29,14 @@ export const zDrillRules = z.object({
   status: z.enum(["draft", "active", "deprecated"]).default("active"),
   name: z.string().min(1),
   description: z.string().optional(),
-  distances_yd: z.array(z.number().positive()).min(1),
-  shots_per_distance: z.number().int().positive(),
-  scoring: zDrillScoring,
+  distances_yd: z.array(z.number().positive()).min(1).nullable(),
+  shots_per_distance: z.number().int().positive().nullable(),
+  scoring: zDrillScoring.nullable(),
   windows: z.record(z.any()).nullable().optional(),
   fairway_width_yd: z.number().nullable().optional(),
   aim_line_deg: z.number().default(0),
   notes: z.string().optional(),
-  quality_gates: z.record(z.any()).optional(), // Quality gate configs (Appendix F)
+  quality_gates: z.record(z.any()).nullable().optional(), // Quality gate configs (Appendix F)
   upload_criteria: z.record(z.any()).optional(), // Upload wizard criteria (v0.8.0)
 });
 

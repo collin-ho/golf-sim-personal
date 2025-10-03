@@ -106,7 +106,20 @@ export function scoreSession(
     let base_points: number;
     let proximity_result;
 
-    if (drillRules.scoring.type === 'gate_based') {
+    if (!drillRules.scoring) {
+      // DRILL-000: No scoring, just proximity metrics
+      const proximityResult = scoreProximity(
+        shot.carry_yd,
+        shot.offline_yd,
+        target.target_yd,
+        [8, 15, 25], // Default rings for metrics
+        [5, 3, 2, 0]  // Default points (not used for scoring)
+      );
+
+      base_points = 0; // No scoring for free practice
+      proximity_result = proximityResult;
+      proximity_results.push(proximityResult);
+    } else if ('type' in drillRules.scoring && drillRules.scoring.type === 'gate_based') {
       // Gate-based scoring for driver accuracy
       const gateResult = scoreGate(
         shot.carry_yd,
@@ -149,8 +162,8 @@ export function scoreSession(
       proximity_results.push(proximityResult);
     }
 
-    // Evaluate quality gates
-    const qualityResult = evaluateAllQualityGates(
+    // Evaluate quality gates (skip for DRILL-000)
+    const qualityResult = drillRules.quality_gates ? evaluateAllQualityGates(
       {
         club: shot.club,
         spin_rpm: shot.total_spin_rpm,
@@ -160,7 +173,7 @@ export function scoreSession(
         carry_yd: shot.carry_yd,
       },
       drillRules.quality_gates as any
-    );
+    ) : { total_bonus: 0, gate_results: [] };
 
     // Detect outliers
     const outliers = detectOutliers({
@@ -200,7 +213,7 @@ export function scoreSession(
     };
 
     // Add scoring-specific fields
-    if (drillRules.scoring.type === 'gate_based') {
+    if (drillRules.scoring && 'type' in drillRules.scoring && drillRules.scoring.type === 'gate_based') {
       const gateResult = scoreGate(
         shot.carry_yd,
         shot.offline_yd,
@@ -230,7 +243,7 @@ export function scoreSession(
 
   // Calculate session metrics
   const total_points = per_shot_scores.reduce((sum, s) => sum + s.final_score, 0);
-  
+
   // Max possible calculation based on scoring type
   const max_bonus = Object.values(drillRules.quality_gates || {}).reduce(
     (sum: number, gate: any) => sum + (gate.weight || 0),
@@ -238,19 +251,27 @@ export function scoreSession(
   );
 
   let max_base_points: number;
-  if (drillRules.scoring.type === 'gate_based') {
+  let max_possible: number;
+  let normalized_score: number;
+
+  if (!drillRules.scoring) {
+    // DRILL-000: No scoring system
+    max_base_points = 0;
+    max_possible = 0;
+    normalized_score = 0;
+  } else if ('type' in drillRules.scoring && drillRules.scoring.type === 'gate_based') {
     // Gate-based: all shots can get base_points * lateral_bonus * precision_bonus_multiplier
     // Max lateral bonus is 33% (1.33), perfect center split
     const max_lateral_bonus = 1.33;
     max_base_points = drillRules.scoring.base_points * max_lateral_bonus * drillRules.scoring.precision_bonus_multiplier;
+    max_possible = per_shot_scores.length * max_base_points * (1 + max_bonus);
+    normalized_score = max_possible > 0 ? (total_points / max_possible) * 100 : 0;
   } else {
     // Ring-based: best possible is 5 points
     max_base_points = 5;
+    max_possible = per_shot_scores.length * max_base_points * (1 + max_bonus);
+    normalized_score = max_possible > 0 ? (total_points / max_possible) * 100 : 0;
   }
-
-  const max_possible = per_shot_scores.length * max_base_points * (1 + max_bonus);
-  
-  const normalized_score = max_possible > 0 ? (total_points / max_possible) * 100 : 0;
 
   const session_metrics = calculateSessionMetrics(proximity_results);
   const outlier_count = per_shot_scores.filter(s => s.outlier_flags.length > 0).length;

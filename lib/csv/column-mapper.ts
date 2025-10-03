@@ -21,13 +21,15 @@ export function applyColumnMapping(
   const mapped: Record<string, any> = {};
 
   for (const [fsx_header, value] of Object.entries(rawRow)) {
-    const normalized_field = columnMap[fsx_header];
+    // Remove BOM (Byte Order Mark) if present at start of header
+    const cleanHeader = fsx_header.replace(/^\ufeff/, '');
+    const normalized_field = columnMap[cleanHeader];
     
     if (normalized_field) {
       mapped[normalized_field] = value;
     } else {
       // Keep unmapped columns as-is (lowercase with underscores)
-      const fallback = fsx_header
+      const fallback = cleanHeader
         .toLowerCase()
         .replace(/[^\w]+/g, '_')
         .replace(/^_|_$/g, '');

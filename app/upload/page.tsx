@@ -12,8 +12,8 @@ type DrillDefinition = {
   name: string;
   description?: string;
   rulesJson?: any;
-  distances_yd?: number[];
-  shots_per_distance?: number;
+  distances_yd?: number[] | null;
+  shots_per_distance?: number | null;
   upload_criteria?: {
     mapping_type?: string;
     expected_clubs?: string[];
@@ -81,12 +81,10 @@ export default function UploadWizardPage() {
     const drillId = urlParams.get('drillId');
 
     if (drillId) {
-      console.log('🔧 Pre-selected drill detected:', drillId);
       // Fetch drill details and set as selected
       fetch(`/api/drills/${drillId}`)
         .then(res => res.json())
         .then((drill: DrillDefinition) => {
-          console.log('✅ Loaded pre-selected drill:', drill.name);
           setSelectedDrill(drill);
         })
         .catch(error => {
@@ -116,15 +114,9 @@ export default function UploadWizardPage() {
         : 'practice';
       
       setCsvType(detectedType);
-      console.log(`✅ Detected CSV type: ${detectedType.toUpperCase()}`);
 
       // Handle round CSV - skip straight to confirm
       if (detectedType === 'round') {
-        const firstRow = rows[0];
-        console.log(`📍 Round: ${firstRow.session_course || 'Unknown Course'}`);
-        console.log(`📅 Date: ${firstRow.session_date || 'Unknown Date'}`);
-        console.log(`⛳ ${rows.length} shots across ${new Set(rows.map((r: any) => r.hole)).size} holes`);
-        
         setRawRoundData(rows);
         setStep('confirm');
         return;
@@ -185,8 +177,9 @@ export default function UploadWizardPage() {
         setClubGroups(groups);
         validateAgainstDrill(shots, selectedDrill);
 
-        // Skip drill selection and go directly to mapping or confirm
-        if (selectedDrill.upload_criteria?.mapping_type === 'sequential_distances') {
+        // Skip drill selection and go directly to confirm for drills that don't need manual mapping
+        if (selectedDrill.upload_criteria?.mapping_type === 'sequential_distances' ||
+            selectedDrill.upload_criteria?.mapping_type === 'flexible_clusters') {
           setStep('confirm');
         } else {
           setStep('mapping');
@@ -204,23 +197,19 @@ export default function UploadWizardPage() {
     const res = await fetch(`/api/drills/${drillId}`);
     const drill: DrillDefinition = await res.json();
     
-    // Merge rulesJson properties if they exist
-    const mergedDrill = {
-      ...drill,
-      ...(typeof drill.rulesJson === 'object' ? drill.rulesJson : {}),
-    };
-    
-    setSelectedDrill(mergedDrill);
+    // API already merges rulesJson with null filtering, no need to merge again
+    setSelectedDrill(drill);
     
     // Auto-detect club groups
-    const groups = detectClubGroups(parsedShots, mergedDrill);
+    const groups = detectClubGroups(parsedShots, drill);
     setClubGroups(groups);
     
     // Validate against drill expectations
-    validateAgainstDrill(parsedShots, mergedDrill);
+    validateAgainstDrill(parsedShots, drill);
 
-    // Skip mapping step for sequential_distances drills (v0.10.1)
-    if (mergedDrill.upload_criteria?.mapping_type === 'sequential_distances') {
+    // Skip mapping step for sequential_distances and flexible_clusters drills
+    if (drill.upload_criteria?.mapping_type === 'sequential_distances' ||
+        drill.upload_criteria?.mapping_type === 'flexible_clusters') {
       setStep('confirm');
     } else {
       setStep('mapping');
@@ -338,7 +327,8 @@ export default function UploadWizardPage() {
                   <div className="flex-1 h-0.5 bg-slate-700" />
                 </>
               )}
-              {selectedDrill?.upload_criteria?.mapping_type !== 'sequential_distances' && (
+              {selectedDrill?.upload_criteria?.mapping_type !== 'sequential_distances' &&
+               selectedDrill?.upload_criteria?.mapping_type !== 'flexible_clusters' && (
                 <>
                   <StepIndicator
                     label="Map Shots"
@@ -424,7 +414,6 @@ export default function UploadWizardPage() {
                   throw new Error(result.error || 'Upload failed');
                 }
 
-                console.log('✅ Round uploaded:', result);
                 alert(`✅ Round uploaded!\n\nCourse: ${result.course || 'Unknown'}\nHoles: ${result.holes}\nShots: ${result.shots}\n\nRedirecting...`);
                 window.location.href = `/rounds/${result.roundId}`;
               } catch (error) {
@@ -457,8 +446,6 @@ export default function UploadWizardPage() {
                     targetYd: g.mappedTarget!,
                     shotNumbers: g.shots.filter(s => s.selected).map(s => s.shot_number),
                   }));
-
-                console.log('Submitting upload with drillId:', selectedDrill.id);
                 
                 const res = await fetch('/api/upload', {
                   method: 'POST',
@@ -473,7 +460,6 @@ export default function UploadWizardPage() {
                 });
 
                 const result = await res.json();
-                console.log('Upload response:', result);
                 
                 if (!res.ok) {
                   throw new Error(result.error || 'Upload failed');
@@ -485,22 +471,21 @@ export default function UploadWizardPage() {
 
                 // Show success message with score (v0.8.3 auto-scoring)
                 if (result.scored) {
-                  console.log(`✅ Session scored: ${result.normalizedScore}/100 (${result.scoringDuration}ms)`);
                   alert(`✅ Session created and scored!\n\nScore: ${result.normalizedScore}/100\nPoints: ${result.totalPoints.toFixed(1)}\n\nRedirecting to session...`);
                 } else if (result.warning) {
-                  console.warn('⚠️  Scoring failed:', result.error);
                   alert(`⚠️  ${result.warning}\n\nSession ID: ${result.sessionId}\n\nYou can view the session now and run manual scoring later.`);
                 }
 
                 // Redirect to session detail page
-                console.log('Redirecting to session:', result.sessionId);
                 window.location.href = `/sessions/${result.sessionId}`;
               } catch (error) {
                 alert(`Upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 setStep('confirm');
               }
             }}
-            onBack={() => selectedDrill?.upload_criteria?.mapping_type === 'sequential_distances' ? setStep('drill-select') : setStep('mapping')}
+            onBack={() => (selectedDrill?.upload_criteria?.mapping_type === 'sequential_distances' ||
+                           selectedDrill?.upload_criteria?.mapping_type === 'flexible_clusters')
+                         ? setStep('drill-select') : setStep('mapping')}
           />
         )}
 
@@ -751,7 +736,12 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
       try {
         const res = await fetch('/api/drills');
         const data = await res.json();
-        setDrills(data);
+        if (Array.isArray(data)) {
+          setDrills(data);
+        } else {
+          console.error('API returned non-array data:', data);
+          setDrills([]);
+        }
       } catch (error) {
         console.error('Failed to load drills:', error);
       } finally {
@@ -770,27 +760,32 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
       <h2 className="text-xl font-semibold mb-4">Select Drill</h2>
       
       <div className="grid gap-4">
-        {drills.map(drill => {
-          // Parse rulesJson if it exists
-          const rules = typeof drill.rulesJson === 'object' ? drill.rulesJson : {};
-          const distances = drill.distances_yd || (rules as any).distances_yd || [];
-          const shotsPerDistance = drill.shots_per_distance || (rules as any).shots_per_distance || 0;
-          const uploadCriteria = drill.upload_criteria || (rules as any).upload_criteria;
+        {drills.filter(drill => drill && drill.id).map(drill => {
+          // API already handles null filtering from rulesJson
+          // Safe access with fallbacks for nullable properties
+          const distances = Array.isArray(drill.distances_yd) ? drill.distances_yd : [];
+          const shotsPerDistance = typeof drill.shots_per_distance === 'number' ? drill.shots_per_distance : 0;
+          const uploadCriteria = drill.upload_criteria;
+
+          // Build description for drills with defined structure
+          const hasStructure = distances.length > 0 || shotsPerDistance > 0;
+          const description = hasStructure 
+            ? `${distances.length > 0 ? distances.join(', ') + ' yards' : ''} ${shotsPerDistance > 0 ? `• ${shotsPerDistance} shots per distance` : ''}`
+            : 'Flexible practice - no predefined targets';
           
           return (
             <div 
               key={drill.id}
               onClick={() => onSelectDrill(drill.id)}
-              className="p-4 border rounded hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-colors"
+              className="p-4 border border-slate-600 rounded-lg hover:border-blue-400 hover:bg-slate-700/50 cursor-pointer transition-colors"
             >
-              <h3 className="font-semibold">{drill.name}</h3>
+              <h3 className="font-semibold text-slate-100">{drill.name}</h3>
               <p className="text-sm text-slate-300 mt-1">
-                {distances.length > 0 && `${distances.join(', ')} yards • `}
-                {shotsPerDistance > 0 && `${shotsPerDistance} shots per distance`}
+                {description}
               </p>
-              {uploadCriteria && (
+              {uploadCriteria && uploadCriteria.expected_clubs && (
                 <p className="text-xs text-slate-400 mt-2">
-                  Expects: {uploadCriteria.expected_clubs?.join(', ') || 'N/A'} • {uploadCriteria.total_shots || 0} total shots
+                  Expects: {uploadCriteria.expected_clubs?.join(', ') || 'Any clubs'} • {uploadCriteria.total_shots || 'Variable'} total shots
                 </p>
               )}
             </div>
@@ -825,11 +820,38 @@ function MappingStep({
   onNext: () => void;
   onBack: () => void;
 }) {
-  const distances = drill.distances_yd || [];
-  
-  // Debug: log drill data
-  console.log('MappingStep - drill:', drill);
-  console.log('MappingStep - distances:', distances);
+  const distances = (drill.distances_yd && Array.isArray(drill.distances_yd)) ? drill.distances_yd : [];
+
+  // If this is a flexible_clusters drill, skip directly to confirm
+  if (drill.upload_criteria?.mapping_type === 'flexible_clusters') {
+    return (
+      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+        <h2 className="text-xl font-semibold mb-4">Free Practice - No Mapping Needed</h2>
+        
+        <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded">
+          <p className="font-medium text-blue-800 mb-2">✓ Automatic Target Creation</p>
+          <p className="text-sm text-blue-700">
+            This drill automatically creates targets from your shots. No manual mapping required!
+          </p>
+        </div>
+
+        <div className="mt-6 flex justify-between">
+          <button 
+            onClick={onBack}
+            className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+          >
+            ← Back
+          </button>
+          <button 
+            onClick={onNext}
+            className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Continue →
+          </button>
+        </div>
+      </div>
+    );
+  }
   
   return (
     <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
@@ -1087,7 +1109,7 @@ function ConfirmStep({
             </div>
             <div>
               <span className="text-slate-400">Targets Mapped:</span>
-              <span className="ml-2 font-medium">{mappedGroups.length} of {drill.distances_yd?.length || 0}</span>
+              <span className="ml-2 font-medium">{mappedGroups.length} of {Array.isArray(drill.distances_yd) ? drill.distances_yd.length : 0}</span>
             </div>
           </div>
         </div>
@@ -1097,8 +1119,10 @@ function ConfirmStep({
           <div className="space-y-2">
             {drill.upload_criteria?.mapping_type === 'sequential_distances' ? (
               // Sequential mapping display
-              (drill.distances_yd || []).map((distance, i) => {
-                const shotsPerDistance = drill.shots_per_distance || 0;
+              (() => {
+                const safeDistances = (drill.distances_yd && Array.isArray(drill.distances_yd)) ? drill.distances_yd : [];
+                return safeDistances.map((distance, i) => {
+                const shotsPerDistance = typeof drill.shots_per_distance === 'number' ? drill.shots_per_distance : 0;
                 const startShot = i * shotsPerDistance + 1;
                 const endShot = (i + 1) * shotsPerDistance;
                 return (
@@ -1109,7 +1133,8 @@ function ConfirmStep({
                     <span className="text-green-700">→ {distance} yards</span>
                   </div>
                 );
-              })
+              });
+              })()
             ) : (
               // Original club-based display
               <>

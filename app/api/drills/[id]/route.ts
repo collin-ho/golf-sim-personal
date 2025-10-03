@@ -27,11 +27,24 @@ export async function GET(
       );
     }
 
-    // Parse rulesJson to expose drill properties
-    const parsed = {
-      ...drill,
-      ...((drill.rulesJson as any) || {}),
+    // Parse rulesJson to expose drill properties, filtering out null values
+    const rulesJson = (drill.rulesJson as any) || {};
+    
+    // Start with base drill properties, then add non-null rulesJson properties
+    const parsed: any = {
+      id: drill.drillCode || drill.id,
+      name: drill.name,
+      description: drill.description,
+      status: drill.status,
+      version: drill.version,
     };
+    
+    // Add non-null properties from rulesJson
+    for (const [key, value] of Object.entries(rulesJson)) {
+      if (value !== null && value !== undefined && !['id', 'name', 'description', 'status', 'version'].includes(key)) {
+        parsed[key] = value;
+      }
+    }
 
     return NextResponse.json(parsed);
   } catch (error) {

@@ -19,6 +19,67 @@ type UploadRequest = {
   notes?: string;
 };
 
+/**
+ * Create flexible clusters for DRILL-000
+ * Groups shots by club and clusters distances automatically
+ */
+function createFlexibleClusters(shots: any[]): { targetYd: number; shotNumbers: number[]; }[] {
+  // Group shots by club first
+  const clubGroups = new Map<string, any[]>();
+  shots.forEach(shot => {
+    if (!clubGroups.has(shot.club)) {
+      clubGroups.set(shot.club, []);
+    }
+    clubGroups.get(shot.club)!.push(shot);
+  });
+
+  const mappings: { targetYd: number; shotNumbers: number[]; }[] = [];
+
+  // For each club, cluster distances and create targets
+  clubGroups.forEach((clubShots, club) => {
+    // Simple clustering: group shots within 5 yards of each other
+    const sortedShots = clubShots.sort((a, b) => a.carry_yd - b.carry_yd);
+
+    let currentCluster: any[] = [];
+    let currentTarget = sortedShots[0]?.carry_yd;
+
+    sortedShots.forEach(shot => {
+      if (Math.abs(shot.carry_yd - currentTarget) <= 5) {
+        // Within cluster
+        currentCluster.push(shot);
+      } else {
+        // New cluster
+        if (currentCluster.length > 0) {
+          // Create target from median of cluster
+          const distances = currentCluster.map(s => s.carry_yd).sort((a, b) => a - b);
+          const medianTarget = distances[Math.floor(distances.length / 2)];
+
+          mappings.push({
+            targetYd: Math.round(medianTarget),
+            shotNumbers: currentCluster.map(s => s.shot_number).sort((a, b) => a - b)
+          });
+        }
+        currentCluster = [shot];
+        currentTarget = shot.carry_yd;
+      }
+    });
+
+    // Add final cluster
+    if (currentCluster.length > 0) {
+      const distances = currentCluster.map(s => s.carry_yd).sort((a, b) => a - b);
+      const medianTarget = distances[Math.floor(distances.length / 2)];
+
+      mappings.push({
+        targetYd: Math.round(medianTarget),
+        shotNumbers: currentCluster.map(s => s.shot_number).sort((a, b) => a - b)
+      });
+    }
+  });
+
+  // Sort mappings by target distance
+  return mappings.sort((a, b) => a.targetYd - b.targetYd);
+}
+
 export async function POST(request: Request) {
   try {
     const body: UploadRequest = await request.json();
@@ -66,8 +127,12 @@ export async function POST(request: Request) {
     const drillRules = zDrillRules.parse(drill.rulesJson);
     const uploadCriteria = drillRules.upload_criteria;
 
-    // Handle sequential_distances mapping (v0.10.1)
-    if (uploadCriteria?.mapping_type === 'sequential_distances') {
+    // Handle different mapping types
+    if (uploadCriteria?.mapping_type === 'flexible_clusters') {
+      // DRILL-000: Auto-create targets based on shot clusters
+      const autoMappings = createFlexibleClusters(shots);
+      (body as any).targetMappings = autoMappings;
+    } else if (uploadCriteria?.mapping_type === 'sequential_distances') {
       // For sequential mapping, ignore targetMappings from frontend and create sequential targets
       const distances = drillRules.distances_yd || [];
       const shotsPerDistance = drillRules.shots_per_distance || 0;
