@@ -83,7 +83,7 @@ function createFlexibleClusters(shots: any[]): { targetYd: number; shotNumbers: 
 export async function POST(request: Request) {
   try {
     const body: UploadRequest = await request.json();
-    const { drillId, fileName, shots, targetMappings, notes } = body;
+    let { drillId, fileName, shots, targetMappings, notes } = body;
 
     // Generate session hash for idempotency
     const hashInput = `${fileName}|${shots.length}|${shots.map(s => s.shot_number).join(',')}`;
@@ -128,10 +128,11 @@ export async function POST(request: Request) {
     const uploadCriteria = drillRules.upload_criteria;
 
     // Handle different mapping types
+    // CRITICAL FIX: Reassign to the local variable, not body property
     if (uploadCriteria?.mapping_type === 'flexible_clusters') {
       // DRILL-000: Auto-create targets based on shot clusters
       const autoMappings = createFlexibleClusters(shots);
-      (body as any).targetMappings = autoMappings;
+      targetMappings = autoMappings;
     } else if (uploadCriteria?.mapping_type === 'sequential_distances') {
       // For sequential mapping, ignore targetMappings from frontend and create sequential targets
       const distances = drillRules.distances_yd || [];
@@ -154,7 +155,7 @@ export async function POST(request: Request) {
       }));
 
       // Replace targetMappings with sequential ones
-      (body as any).targetMappings = sequentialMappings;
+      targetMappings = sequentialMappings; // Fix: assign to local variable
     }
 
     // Get or create default user (temporary until auth is added)

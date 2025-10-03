@@ -60,20 +60,8 @@ export default function UploadWizardPage() {
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [validationWarnings, setValidationWarnings] = useState<string[]>([]);
 
-  // Prevent default drag behavior globally on this page
-  useEffect(() => {
-    const preventDefault = (e: DragEvent) => {
-      e.preventDefault();
-    };
-
-    window.addEventListener('dragover', preventDefault);
-    window.addEventListener('drop', preventDefault);
-
-    return () => {
-      window.removeEventListener('dragover', preventDefault);
-      window.removeEventListener('drop', preventDefault);
-    };
-  }, []);
+  // Removed global drag/drop prevention - was interfering with drop zone
+  // The drop zone component handles its own drag/drop events
 
   // Check for pre-selected drill from URL parameters
   useEffect(() => {
@@ -93,14 +81,49 @@ export default function UploadWizardPage() {
     }
   }, []);
 
+  // Check for pending file from homepage drop
+  useEffect(() => {
+    const pendingFile = sessionStorage.getItem('pendingUploadFile');
+    if (pendingFile && selectedDrill) {
+      try {
+        const fileData = JSON.parse(pendingFile);
+        
+        // Clear it immediately to avoid reprocessing
+        sessionStorage.removeItem('pendingUploadFile');
+        
+        // Recreate File object from stored data
+        const blob = new Blob([fileData.data], { type: 'text/csv' });
+        const file = new File([blob], fileData.name, { type: 'text/csv' });
+        
+        // Trigger file input change programmatically
+        const input = document.getElementById('csv-upload') as HTMLInputElement;
+        if (input) {
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(file);
+          input.files = dataTransfer.files;
+          
+          const event = new Event('change', { bubbles: true });
+          input.dispatchEvent(event);
+        }
+      } catch (error) {
+        console.error('Failed to process pending file:', error);
+        sessionStorage.removeItem('pendingUploadFile');
+      }
+    }
+  }, [selectedDrill]);
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) return;
 
+    // Clear previous errors
+    setValidationErrors([]);
+    setValidationWarnings([]);
     setFile(selectedFile);
     
     try {
       const text = await selectedFile.text();
+      
       const rows = parse(text, {
         columns: true,
         skip_empty_lines: true,
@@ -109,6 +132,7 @@ export default function UploadWizardPage() {
 
       // Auto-detect CSV type based on headers
       const headers = Object.keys(rows[0]);
+      
       const detectedType: CSVType = (headers.includes('hole') && headers.includes('result')) 
         ? 'round' 
         : 'practice';
@@ -553,19 +577,23 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
     setIsDragging(false);
 
     const files = e.dataTransfer.files;
+    
     if (files.length > 0) {
       const file = files[0];
+      
       if (file.name.endsWith('.csv')) {
-        // Create a synthetic event to pass to onFileSelect
         const input = document.getElementById('csv-upload') as HTMLInputElement;
         if (input) {
           const dataTransfer = new DataTransfer();
           dataTransfer.items.add(file);
           input.files = dataTransfer.files;
           
-          // Trigger the change event
-          const event = new Event('change', { bubbles: true });
-          input.dispatchEvent(event);
+          const syntheticEvent = {
+            target: input,
+            currentTarget: input,
+          } as React.ChangeEvent<HTMLInputElement>;
+          
+          onFileSelect(syntheticEvent);
         }
       } else {
         alert('Please drop a CSV file');
@@ -587,6 +615,7 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
       )}
 
       <div 
+        id="csv-drop-zone"
         className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
           isDragging 
             ? 'border-blue-500 bg-blue-50' 
@@ -1135,8 +1164,19 @@ function ConfirmStep({
                 );
               });
               })()
+            ) : drill.upload_criteria?.mapping_type === 'flexible_clusters' ? (
+              // Flexible clusters (DRILL-000) - show auto-creation message
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded">
+                <p className="font-medium text-blue-800 mb-1">✓ Automatic Target Creation</p>
+                <p className="text-sm text-blue-700">
+                  Targets will be automatically created from your {shots.length} shot{shots.length !== 1 ? 's' : ''} based on distance clustering.
+                </p>
+                <p className="text-xs text-blue-600 mt-2">
+                  Shots detected: {clubGroups.map(g => `${g.club} (${g.shots.length})`).join(', ')}
+                </p>
+              </div>
             ) : (
-              // Original club-based display
+              // Original club-based display for manual mapping drills
               <>
                 {mappedGroups.map((group, i) => (
                   <div key={i} className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded text-sm">

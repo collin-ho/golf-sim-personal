@@ -105,9 +105,28 @@ export default function HomePage() {
     setSelectedDrill(null);
   };
 
-  const handleFileUpload = (file: File) => {
-    const url = `/upload?drillId=${selectedDrill!.id}`;
-    window.location.href = url;
+  const handleFileUpload = async (file: File) => {
+    // Store file data in sessionStorage to transfer to upload page
+    // We can't pass File objects via URL, so we read it as text
+    try {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const fileData = {
+          name: file.name,
+          type: file.type,
+          data: e.target?.result,
+          timestamp: Date.now()
+        };
+        sessionStorage.setItem('pendingUploadFile', JSON.stringify(fileData));
+        
+        const url = `/upload?drillId=${selectedDrill!.id}`;
+        window.location.href = url;
+      };
+      reader.readAsText(file);
+    } catch (error) {
+      console.error('Failed to prepare file:', error);
+      alert('Failed to prepare file for upload. Please try again.');
+    }
   };
 
   // Calculate quick stats
