@@ -107,94 +107,94 @@ export function RoundProximityStats({
     : "All Clubs";
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-medium text-slate-200">
+        <h3 className="text-sm font-medium text-neutral-200">
           Performance Stats - {categoryLabel}
         </h3>
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-neutral-600">
           {stats.shotCount} shot{stats.shotCount !== 1 ? 's' : ''}
         </div>
       </div>
 
       {stats.shotCount === 0 ? (
-        <div className="text-center text-slate-400 py-8">
+        <div className="text-center text-neutral-400 py-8">
           No shots available for selected category
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {/* Distance Stats */}
-          <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-            <div className="text-xs text-slate-400 uppercase tracking-wide">Carry Distance</div>
-            <div className="text-lg font-bold text-slate-100">
+          <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+            <div className="text-xs text-neutral-400 uppercase tracking-wide">Carry Distance</div>
+            <div className="text-lg font-bold text-white">
               {stats.avgCarry.toFixed(0)} yd
             </div>
-            <div className="text-xs text-slate-500">avg</div>
+            <div className="text-xs text-neutral-600">avg</div>
           </div>
 
-          <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-            <div className="text-xs text-slate-400 uppercase tracking-wide">Total Distance</div>
-            <div className="text-lg font-bold text-slate-100">
+          <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+            <div className="text-xs text-neutral-400 uppercase tracking-wide">Total Distance</div>
+            <div className="text-lg font-bold text-white">
               {stats.avgTotal.toFixed(0)} yd
             </div>
-            <div className="text-xs text-slate-500">avg</div>
+            <div className="text-xs text-neutral-600">avg</div>
           </div>
 
           {/* Accuracy Stats */}
-          <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-            <div className="text-xs text-slate-400 uppercase tracking-wide">Offline Bias</div>
-            <div className={`text-lg font-bold ${Math.abs(stats.avgOffline) > 5 ? 'text-red-400' : 'text-slate-100'}`}>
+          <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+            <div className="text-xs text-neutral-400 uppercase tracking-wide">Offline Bias</div>
+            <div className={`text-lg font-bold ${Math.abs(stats.avgOffline) > 5 ? 'text-red-400' : 'text-white'}`}>
               {stats.avgOffline > 0 ? '+' : ''}{stats.avgOffline.toFixed(1)} yd
             </div>
-            <div className="text-xs text-slate-500">avg</div>
+            <div className="text-xs text-neutral-600">avg</div>
           </div>
 
-          <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-            <div className="text-xs text-slate-400 uppercase tracking-wide">Dispersion</div>
-            <div className="text-lg font-bold text-slate-100">
+          <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+            <div className="text-xs text-neutral-400 uppercase tracking-wide">Dispersion</div>
+            <div className="text-lg font-bold text-white">
               ±{stats.stdDevOffline.toFixed(1)} yd
             </div>
-            <div className="text-xs text-slate-500">σ</div>
+            <div className="text-xs text-neutral-600">σ</div>
           </div>
 
           {/* Ball Flight Stats */}
           {stats.avgBallSpeed > 0 && (
-            <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">Ball Speed</div>
-              <div className="text-lg font-bold text-slate-100">
+            <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">Ball Speed</div>
+              <div className="text-lg font-bold text-white">
                 {stats.avgBallSpeed.toFixed(0)} mph
               </div>
-              <div className="text-xs text-slate-500">avg</div>
+              <div className="text-xs text-neutral-600">avg</div>
             </div>
           )}
 
           {stats.avgClubSpeed > 0 && (
-            <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">Club Speed</div>
-              <div className="text-lg font-bold text-slate-100">
+            <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">Club Speed</div>
+              <div className="text-lg font-bold text-white">
                 {stats.avgClubSpeed.toFixed(0)} mph
               </div>
-              <div className="text-xs text-slate-500">avg</div>
+              <div className="text-xs text-neutral-600">avg</div>
             </div>
           )}
 
           {stats.avgSpin > 0 && (
-            <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">Spin Rate</div>
-              <div className="text-lg font-bold text-slate-100">
+            <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">Spin Rate</div>
+              <div className="text-lg font-bold text-white">
                 {(stats.avgSpin / 1000).toFixed(0)}k rpm
               </div>
-              <div className="text-xs text-slate-500">avg</div>
+              <div className="text-xs text-neutral-600">avg</div>
             </div>
           )}
 
           {stats.avgAoa !== 0 && !isNaN(stats.avgAoa) && (
-            <div className="p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">Angle of Attack</div>
-              <div className="text-lg font-bold text-slate-100">
+            <div className="p-3 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">Angle of Attack</div>
+              <div className="text-lg font-bold text-white">
                 {stats.avgAoa > 0 ? '+' : ''}{stats.avgAoa.toFixed(1)}°
               </div>
-              <div className="text-xs text-slate-500">avg</div>
+              <div className="text-xs text-neutral-600">avg</div>
             </div>
           )}
         </div>
@@ -202,11 +202,11 @@ export function RoundProximityStats({
 
       {/* Additional context */}
       {stats.shotCount > 0 && (
-        <div className="mt-4 pt-4 border-t border-slate-700">
-          <div className="text-xs text-slate-400">
-            <span className="font-medium text-slate-300">Dispersion Area:</span> {stats.dispersionArea.toFixed(0)} yd²
+        <div className="mt-4 pt-4 border-t border-neutral-800">
+          <div className="text-xs text-neutral-400">
+            <span className="font-medium text-neutral-300">Dispersion Area:</span> {stats.dispersionArea.toFixed(0)} yd²
             <span className="mx-2">•</span>
-            <span className="font-medium text-slate-300">Accuracy:</span> {stats.stdDevOffline < 10 ? 'Excellent' : stats.stdDevOffline < 20 ? 'Good' : 'Needs Work'}
+            <span className="font-medium text-neutral-300">Accuracy:</span> {stats.stdDevOffline < 10 ? 'Excellent' : stats.stdDevOffline < 20 ? 'Good' : 'Needs Work'}
           </div>
         </div>
       )}

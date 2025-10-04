@@ -13,8 +13,8 @@ export function StartLineStats({
   shotCount,
 }: StartLineStatsProps) {
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
-      <h2 className="text-sm font-medium text-slate-200 mb-3">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4">
+      <h2 className="text-sm font-medium text-neutral-200 mb-3">
         Start-Line Control
       </h2>
 
@@ -36,9 +36,9 @@ export function StartLineStats({
         </div>
       </div>
 
-      <div className="mt-3 text-xs text-slate-400 bg-indigo-900/10 p-2 rounded-lg">
+      <div className="mt-3 text-xs text-neutral-400 bg-indigo-900/10 p-2 rounded-lg">
         <p>
-          Start-line variance from <strong className="text-slate-300">{shotCount} shots</strong> with push/pull data. Lower values = better directional control.
+          Start-line variance from <strong className="text-neutral-300">{shotCount} shots</strong> with push/pull data. Lower values = better directional control.
         </p>
       </div>
     </div>

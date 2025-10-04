@@ -122,8 +122,8 @@ const RingsLayer = (props: any) => {
 export function DispersionChart({ shots, targetLabel = "All Shots" }: DispersionChartProps) {
   if (shots.length === 0) {
     return (
-      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
-        <p className="text-slate-400 text-center">No shot data available</p>
+      <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6 mb-6">
+        <p className="text-neutral-400 text-center">No shot data available</p>
       </div>
     );
   }
@@ -148,34 +148,34 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
   const maxRadius = greenRadius; // Chart edges ARE the putting surface
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4">
       <div className="mb-3">
-        <h2 className="text-sm font-medium text-slate-200">
+        <h2 className="text-sm font-medium text-neutral-200">
           Dispersion Pattern
         </h2>
-        <p className="text-xs text-slate-400">{targetLabel}</p>
+        <p className="text-xs text-neutral-400">{targetLabel}</p>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-2 text-xs bg-slate-700/50 p-2 rounded">
+      <div className="mb-3 flex flex-wrap gap-2 text-xs bg-neutral-800/50 p-2 rounded">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-          <span className="text-slate-300">Ring 1 ≤{ringsFt[0]} ft</span>
+          <span className="text-neutral-300">Ring 1 ≤{ringsFt[0]} ft</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-          <span className="text-slate-300">Ring 2 ≤{ringsFt[1]} ft</span>
+          <span className="text-neutral-300">Ring 2 ≤{ringsFt[1]} ft</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-          <span className="text-slate-300">Ring 3 ≤{ringsFt[2]} ft</span>
+          <span className="text-neutral-300">Ring 3 ≤{ringsFt[2]} ft</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded-full bg-gray-400"></div>
-          <span className="text-slate-300">Outside</span>
+          <span className="text-neutral-300">Outside</span>
         </div>
       </div>
 
-      <div className="bg-slate-700/30 p-3 rounded-lg">
+      <div className="bg-neutral-800/30 p-3 rounded-lg">
         <ResponsiveContainer width="100%" height={350}>
           <ScatterChart
             margin={{ top: 20, right: 30, bottom: 40, left: 40 }}
@@ -218,15 +218,15 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
                 if (!data.shotNumber || !data.radialErr) return null;
                 
                 return (
-                  <div className="bg-slate-800 p-3 border-2 border-blue-500 rounded-lg shadow-lg text-xs">
+                  <div className="bg-neutral-900 p-3 border-2 border-blue-500 rounded-lg shadow-lg text-xs">
                     <p className="font-bold text-blue-400 mb-1">
                       Shot #{data.shotNumber}
                     </p>
-                    <p className="text-slate-300">Carry: <strong className="text-slate-100">{data.carryYd.toFixed(1)} yd</strong></p>
-                    <p className="text-slate-300">Lateral: <strong className="text-slate-100">{data.x > 0 ? '+' : ''}{data.x.toFixed(1)} yd {data.x > 0 ? 'R' : 'L'}</strong></p>
-                    <p className="text-slate-300">Depth: <strong className="text-slate-100">{data.y > 0 ? '+' : ''}{data.y.toFixed(1)} yd {data.y > 0 ? 'long' : 'short'}</strong></p>
-                    <p className="text-slate-300">Radial: <strong className="text-slate-100">{data.radialErr.toFixed(1)} yd</strong></p>
-                    {data.totalSpinRpm && <p className="border-t border-slate-600 mt-1 pt-1 text-slate-300">Spin: <strong className="text-slate-100">{Math.round(data.totalSpinRpm)} rpm</strong></p>}
+                    <p className="text-neutral-300">Carry: <strong className="text-white">{data.carryYd.toFixed(1)} yd</strong></p>
+                    <p className="text-neutral-300">Lateral: <strong className="text-white">{data.x > 0 ? '+' : ''}{data.x.toFixed(1)} yd {data.x > 0 ? 'R' : 'L'}</strong></p>
+                    <p className="text-neutral-300">Depth: <strong className="text-white">{data.y > 0 ? '+' : ''}{data.y.toFixed(1)} yd {data.y > 0 ? 'long' : 'short'}</strong></p>
+                    <p className="text-neutral-300">Radial: <strong className="text-white">{data.radialErr.toFixed(1)} yd</strong></p>
+                    {data.totalSpinRpm && <p className="border-t border-neutral-700 mt-1 pt-1 text-neutral-300">Spin: <strong className="text-white">{Math.round(data.totalSpinRpm)} rpm</strong></p>}
                   </div>
                 );
               }}
@@ -268,9 +268,9 @@ export function DispersionChart({ shots, targetLabel = "All Shots" }: Dispersion
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 text-xs text-slate-400 bg-slate-700/30 p-2 rounded">
+      <div className="mt-3 text-xs text-neutral-400 bg-neutral-800/30 p-2 rounded">
         <p>
-          <strong className="text-slate-300">Target:</strong> {targetYd} yd. Ring sizes scaled using √ formula
+          <strong className="text-neutral-300">Target:</strong> {targetYd} yd. Ring sizes scaled using √ formula
         </p>
       </div>
     </div>

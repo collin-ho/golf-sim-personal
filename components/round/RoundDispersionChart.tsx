@@ -65,17 +65,17 @@ export function RoundDispersionChart({
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-slate-800 p-3 border border-blue-500 rounded-lg shadow-lg">
-          <p className="font-medium text-sm text-slate-100">{`Hole ${data.hole}, Shot ${data.shot}`}</p>
-          <p className="text-xs text-slate-300">{`Club: ${data.club}`}</p>
-          <p className="text-xs text-slate-300">{`Total: ${data.totalYd?.toFixed(0) || '—'} yd`}</p>
-          <p className="text-xs text-slate-300">{`Carry: ${data.carryYd?.toFixed(0) || '—'} yd`}</p>
-          <p className="text-xs text-slate-300">{`Offline: ${data.y?.toFixed(1) || '—'} yd`}</p>
+        <div className="bg-neutral-900 p-3 border border-blue-500 rounded-lg shadow-lg">
+          <p className="font-medium text-sm text-white">{`Hole ${data.hole}, Shot ${data.shot}`}</p>
+          <p className="text-xs text-neutral-300">{`Club: ${data.club}`}</p>
+          <p className="text-xs text-neutral-300">{`Total: ${data.totalYd?.toFixed(0) || '—'} yd`}</p>
+          <p className="text-xs text-neutral-300">{`Carry: ${data.carryYd?.toFixed(0) || '—'} yd`}</p>
+          <p className="text-xs text-neutral-300">{`Offline: ${data.y?.toFixed(1) || '—'} yd`}</p>
           {data.spinRpm && (
-            <p className="text-xs text-slate-300">{`Spin: ${data.spinRpm?.toFixed(0) || '—'} rpm`}</p>
+            <p className="text-xs text-neutral-300">{`Spin: ${data.spinRpm?.toFixed(0) || '—'} rpm`}</p>
           )}
           {data.result && (
-            <p className="text-xs text-slate-300">{`Result: ${data.result}`}</p>
+            <p className="text-xs text-neutral-300">{`Result: ${data.result}`}</p>
           )}
         </div>
       );
@@ -96,12 +96,12 @@ export function RoundDispersionChart({
     : "All Clubs";
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-medium text-slate-200">
+        <h3 className="text-sm font-medium text-neutral-200">
           Shot Dispersion - {categoryLabel}
         </h3>
-        <div className="text-xs text-slate-500">
+        <div className="text-xs text-neutral-600">
           {shots.length} shot{shots.length !== 1 ? 's' : ''}
         </div>
       </div>
@@ -185,12 +185,12 @@ export function RoundDispersionChart({
                 className="w-3 h-3 rounded-full"
                 style={{ backgroundColor: group.color }}
               ></div>
-              <span className="text-slate-300">{group.displayName}</span>
+              <span className="text-neutral-300">{group.displayName}</span>
             </div>
           ))}
         <div className="flex items-center gap-1">
           <div className="w-3 h-3 border-2 border-green-500 bg-green-100 rounded"></div>
-          <span className="text-slate-300">Fairway (±15yd)</span>
+          <span className="text-neutral-300">Fairway (±15yd)</span>
         </div>
       </div>
     </div>

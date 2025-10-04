@@ -23,7 +23,7 @@ export function RoundClubTabs({
   totalShots,
 }: RoundClubTabsProps) {
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4 mb-6">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4 mb-6">
       <div className="flex flex-wrap items-center gap-2 mb-3">
         {/* All Shots Button */}
         <button
@@ -31,7 +31,7 @@ export function RoundClubTabs({
           className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
             selectedCategory === null
               ? "bg-blue-600 text-white"
-              : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
           }`}
         >
           All Shots ({totalShots})
@@ -45,7 +45,7 @@ export function RoundClubTabs({
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               selectedCategory === category
                 ? "text-white"
-                : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
             }`}
             style={{
               backgroundColor: selectedCategory === category ? color : undefined,
@@ -56,7 +56,7 @@ export function RoundClubTabs({
         ))}
       </div>
 
-      <div className="text-xs text-slate-400">
+      <div className="text-xs text-neutral-400">
         Filter shots by club type to analyze dispersion patterns and performance
       </div>
     </div>

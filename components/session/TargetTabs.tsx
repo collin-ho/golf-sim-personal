@@ -28,8 +28,8 @@ export function TargetTabs({
   const isAllSelected = selectedTarget === null;
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-3 mb-3">
-      <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-2">Filter by Target</h3>
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-3 mb-3">
+      <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-wide mb-2">Filter by Target</h3>
 
       <div className="flex flex-wrap gap-1.5">
         {/* "All Wedges" Tab */}
@@ -38,7 +38,7 @@ export function TargetTabs({
           className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
             isAllSelected
               ? "bg-blue-600 text-white"
-              : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+              : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
           }`}
         >
           All ({totalShots})
@@ -54,7 +54,7 @@ export function TargetTabs({
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 isSelected
                   ? "bg-emerald-600 text-white"
-                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
               }`}
             >
               {target.club} - {target.targetYd}yd ({target.shotCount})

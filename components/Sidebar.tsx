@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Target, Activity, TrendingUp, Settings } from 'lucide-react';
 import { useState } from 'react';
+import type { Route } from 'next';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -13,91 +13,113 @@ interface SidebarProps {
 type NavItem = {
   href: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
   disabled?: boolean;
 };
+
+const HamburgerIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
 
 export function Sidebar({ isOpen: _isOpen, onClose: _onClose }: SidebarProps) {
   const pathname = usePathname();
   const [isHovered, setIsHovered] = useState(false);
 
   const navItems: NavItem[] = [
-    { href: '/', label: 'Dashboard', icon: Home },
-    { href: '/sessions', label: 'Practice Sessions', icon: Target },
-    { href: '/rounds', label: 'Rounds', icon: Activity },
-    { href: '/trends', label: 'Trends', icon: TrendingUp, disabled: true },
-    { href: '/settings', label: 'Settings', icon: Settings, disabled: true },
+    { href: '/', label: 'Dashboard' },
+    { href: '/drills', label: 'Drill Bank' },
+    { href: '/sessions', label: 'Practice Sessions' },
+    { href: '/rounds', label: 'Rounds' },
+    { href: '/trends', label: 'Trends', disabled: true },
+    { href: '/settings', label: 'Settings', disabled: true },
   ];
 
   return (
-    <div
-      className={`fixed top-0 left-0 h-screen bg-slate-800 border-r border-slate-700 z-50 transition-all duration-300 ease-in-out ${
-        isHovered ? 'w-60' : 'w-16'
-      }`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div className="flex flex-col h-full">
-        {/* Logo/Title Area */}
-        <div className="h-16 flex items-center justify-center border-b border-slate-700">
-          <div className="text-slate-100 font-bold text-sm whitespace-nowrap overflow-hidden">
-            {isHovered ? 'FSX Practice' : 'FSX'}
-          </div>
-        </div>
+    <>
+      {/* Hamburger Button - Always visible, floating at top-left */}
+      <div
+        className="fixed top-4 left-4 z-50"
+        onMouseEnter={() => setIsHovered(true)}
+      >
+        <button
+          className="p-2.5 rounded-lg bg-neutral-900/80 backdrop-blur-sm text-neutral-400 hover:text-white hover:bg-neutral-800/80 transition-all duration-200 shadow-lg"
+        >
+          <HamburgerIcon />
+        </button>
+      </div>
 
-        {/* Navigation Items */}
-        <nav className="flex-1 py-4">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
+      {/* Floating Sidebar - Only visible on hover */}
+      {isHovered && (
+        <div
+          className="fixed top-4 left-4 z-40 w-64 bg-neutral-900/95 backdrop-blur-xl rounded-2xl border border-neutral-800/50 shadow-2xl overflow-hidden"
+          style={{
+            maxHeight: 'calc(100vh - 2rem)',
+          }}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          <div className="flex flex-col h-full">
+            {/* Header */}
+            <div className="px-4 py-4 border-b border-neutral-800/50">
+              <div className="flex items-center gap-3">
+                <div className="text-neutral-400">
+                  <HamburgerIcon />
+                </div>
+                <span className="text-sm font-semibold text-white">
+                  FSX Practice
+                </span>
+              </div>
+            </div>
 
-            if (item.disabled) {
-              return (
-                <div
-                  key={item.href}
-                  className="flex items-center gap-3 px-4 py-3 text-slate-500 cursor-not-allowed"
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  {isHovered && (
-                    <span className="text-sm whitespace-nowrap overflow-hidden flex items-center gap-2">
-                      {item.label}
-                      <span className="text-xs bg-slate-700 px-1.5 py-0.5 rounded">
+            {/* Navigation Items */}
+            <nav className="flex-1 py-2 px-2 overflow-y-auto">
+              {navItems.map((item) => {
+                const isActive = pathname === item.href;
+
+                if (item.disabled) {
+                  return (
+                    <div
+                      key={item.href}
+                      className="flex items-center justify-between px-3 py-2.5 my-0.5 rounded-lg text-neutral-600 cursor-not-allowed"
+                    >
+                      <span className="text-sm">
+                        {item.label}
+                      </span>
+                      <span className="text-xs bg-neutral-800 px-2 py-0.5 rounded text-neutral-500">
                         Soon
                       </span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href as Route}
+                    className={`flex items-center px-3 py-2.5 my-0.5 rounded-lg transition-all duration-200 ${
+                      isActive
+                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                        : 'text-neutral-300 hover:bg-neutral-800/80 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-sm">
+                      {item.label}
                     </span>
-                  )}
-                </div>
-              );
-            }
+                  </Link>
+                );
+              })}
+            </nav>
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 transition-colors ${
-                  isActive
-                    ? 'bg-blue-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-700 hover:text-white'
-                }`}
-              >
-                <Icon className="w-5 h-5 flex-shrink-0" />
-                {isHovered && (
-                  <span className="text-sm whitespace-nowrap overflow-hidden">
-                    {item.label}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Section (optional user info area) */}
-        <div className="h-16 border-t border-slate-700 flex items-center justify-center">
-          <div className="text-xs text-slate-500">
-            {isHovered ? 'v0.14.0' : 'v14'}
+            {/* Bottom Section */}
+            <div className="px-4 py-3 border-t border-neutral-800/50">
+              <div className="text-xs text-neutral-600">
+                Version v0.17
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }

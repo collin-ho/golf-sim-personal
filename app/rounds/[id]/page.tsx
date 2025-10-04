@@ -45,8 +45,8 @@ export default function RoundDetailPage() {
     return (
       <>
         <Sidebar />
-        <div className="min-h-screen bg-slate-900 pl-16 flex items-center justify-center">
-          <div className="text-slate-400">Loading round...</div>
+        <div className="min-h-screen bg-neutral-950 pl-20 flex items-center justify-center">
+          <div className="text-neutral-400">Loading round...</div>
         </div>
       </>
     );
@@ -72,23 +72,23 @@ export default function RoundDetailPage() {
   return (
     <>
       <Sidebar />
-      <div className="min-h-screen bg-slate-900 pl-16">
+      <div className="min-h-screen bg-neutral-950">
         <div className="max-w-7xl mx-auto px-6 py-6">
           {/* Round Header */}
-          <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
+          <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6 mb-6">
             <div className="flex justify-between items-start mb-4">
               <div>
-                <h1 className="text-2xl font-bold text-slate-100 mb-2">
+                <h1 className="text-2xl font-bold text-white mb-2">
                   {round.course || "Unknown Course"}
                 </h1>
-                <p className="text-slate-300 text-sm">{roundDate}</p>
+                <p className="text-neutral-300 text-sm">{roundDate}</p>
                 {round.tees && (
-                  <p className="text-sm text-slate-400 mt-1">Tees: {round.tees}</p>
+                  <p className="text-sm text-neutral-400 mt-1">Tees: {round.tees}</p>
               )}
             </div>
             <Link
               href="/"
-              className="px-3 py-1.5 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors text-sm"
+              className="px-3 py-1.5 bg-neutral-800 text-neutral-200 rounded-lg hover:bg-neutral-700 transition-colors text-sm"
             >
               ← Dashboard
             </Link>
@@ -96,46 +96,46 @@ export default function RoundDetailPage() {
 
           {/* Round Stats Summary */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            <div className="p-4 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">Score</div>
-              <div className="text-2xl font-bold text-slate-100">
+            <div className="p-4 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">Score</div>
+              <div className="text-2xl font-bold text-white">
                 {round.stats.totalScore ? round.stats.totalScore.toFixed(1) : "—"}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-neutral-600">
                 Par {round.stats.totalPar}
               </div>
             </div>
 
-            <div className="p-4 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">FIR</div>
-              <div className="text-2xl font-bold text-slate-100">
+            <div className="p-4 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">FIR</div>
+              <div className="text-2xl font-bold text-white">
                 {round.stats.fairwayPercentage
                   ? `${round.stats.fairwayPercentage.toFixed(0)}%`
                   : "—"}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-neutral-600">
                 {round.stats.fairwaysHit}/14
               </div>
             </div>
 
-            <div className="p-4 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">GIR</div>
-              <div className="text-2xl font-bold text-slate-100">
+            <div className="p-4 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">GIR</div>
+              <div className="text-2xl font-bold text-white">
                 {round.stats.girPercentage
                   ? `${round.stats.girPercentage.toFixed(0)}%`
                   : "—"}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-neutral-600">
                 {round.stats.greensHit}/18
               </div>
             </div>
 
-            <div className="p-4 bg-slate-700/50 rounded-lg border border-slate-600">
-              <div className="text-xs text-slate-400 uppercase tracking-wide">Putts</div>
-              <div className="text-2xl font-bold text-slate-100">
+            <div className="p-4 bg-neutral-800/50 rounded-lg border border-neutral-700">
+              <div className="text-xs text-neutral-400 uppercase tracking-wide">Putts</div>
+              <div className="text-2xl font-bold text-white">
                 {round.stats.totalPutts || "—"}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-neutral-600">
                 {round.stats.puttsPerHole
                   ? `${round.stats.puttsPerHole.toFixed(1)}/hole`
                   : ""}
@@ -145,42 +145,42 @@ export default function RoundDetailPage() {
         </div>
 
         {/* Hole-by-Hole Scorecard */}
-        <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
-          <h2 className="text-lg font-semibold text-slate-100 mb-4">
+        <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6 mb-6">
+          <h2 className="text-lg font-semibold text-white mb-4">
             Hole-by-Hole Scorecard
           </h2>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-700">
-              <thead className="bg-slate-700/50">
+            <table className="min-w-full divide-y divide-neutral-800">
+              <thead className="bg-neutral-800/50">
                 <tr>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Hole</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Par</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Score</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">Putts</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">FIR</th>
-                  <th className="px-3 py-2 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">GIR</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-300 uppercase tracking-wider">Hole</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-300 uppercase tracking-wider">Par</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-300 uppercase tracking-wider">Score</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-300 uppercase tracking-wider">Putts</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-300 uppercase tracking-wider">FIR</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-neutral-300 uppercase tracking-wider">GIR</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-700">
+              <tbody className="divide-y divide-neutral-800">
                 {round.holes.map((hole: any) => (
-                  <tr key={hole.hole} className="hover:bg-slate-700/30">
-                    <td className="px-3 py-2 text-sm font-medium text-slate-100">
+                  <tr key={hole.hole} className="hover:bg-neutral-800/30">
+                    <td className="px-3 py-2 text-sm font-medium text-white">
                       {hole.hole}
                     </td>
-                    <td className="px-3 py-2 text-sm text-slate-300">
+                    <td className="px-3 py-2 text-sm text-neutral-300">
                       {hole.par || "—"}
                     </td>
-                    <td className="px-3 py-2 text-sm font-semibold text-slate-100">
+                    <td className="px-3 py-2 text-sm font-semibold text-white">
                       {hole.score ? hole.score.toFixed(1) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-sm text-slate-300">
+                    <td className="px-3 py-2 text-sm text-neutral-300">
                       {hole.putts || "—"}
                     </td>
-                    <td className="px-3 py-2 text-sm text-slate-300">
+                    <td className="px-3 py-2 text-sm text-neutral-300">
                       {hole.fir === true ? "✓" : hole.fir === false ? "✗" : "—"}
                     </td>
-                    <td className="px-3 py-2 text-sm text-slate-300">
+                    <td className="px-3 py-2 text-sm text-neutral-300">
                       {hole.gir === true ? "✓" : hole.gir === false ? "✗" : "—"}
                     </td>
                   </tr>

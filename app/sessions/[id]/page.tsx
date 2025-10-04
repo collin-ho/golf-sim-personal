@@ -45,8 +45,8 @@ export default function SessionDetailPage() {
     return (
       <>
         <Sidebar />
-        <div className="min-h-screen bg-slate-900 pl-16 flex items-center justify-center">
-          <div className="text-slate-400">Loading session...</div>
+        <div className="min-h-screen bg-neutral-950 pl-20 flex items-center justify-center">
+          <div className="text-neutral-400">Loading session...</div>
         </div>
       </>
     );
@@ -155,7 +155,7 @@ export default function SessionDetailPage() {
   return (
     <>
       <Sidebar />
-      <div className="min-h-screen bg-slate-900 pl-16">
+      <div className="min-h-screen bg-neutral-950">
         <div className="max-w-7xl mx-auto px-6 py-6">
         {/* Session Metadata */}
         <SessionHeader

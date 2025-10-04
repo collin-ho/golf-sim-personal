@@ -16,8 +16,8 @@ export function ProximityStatsTable({ stats }: ProximityStatsTableProps) {
   const formatYardsUnsigned = (val: number) => `${val.toFixed(1)} yd`;
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
-      <h2 className="text-sm font-medium text-slate-200 mb-3">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4">
+      <h2 className="text-sm font-medium text-neutral-200 mb-3">
         Proximity Statistics
       </h2>
 
@@ -63,10 +63,10 @@ export function ProximityStatsTable({ stats }: ProximityStatsTableProps) {
         </div>
       </div>
 
-      <div className="mt-3 text-xs text-slate-400 bg-slate-700/50 p-2 rounded-lg space-y-1">
-        <p><strong className="text-slate-300">Mean Radial:</strong> Average distance from target across {stats.shotCount} shots</p>
-        <p><strong className="text-slate-300">Bias:</strong> Systematic tendencies (depth: +long/-short; lateral: +R/-L per Blueprint §3)</p>
-        <p><strong className="text-slate-300">Precision (σ):</strong> Shot grouping consistency — lower is tighter</p>
+      <div className="mt-3 text-xs text-neutral-400 bg-neutral-800/50 p-2 rounded-lg space-y-1">
+        <p><strong className="text-neutral-300">Mean Radial:</strong> Average distance from target across {stats.shotCount} shots</p>
+        <p><strong className="text-neutral-300">Bias:</strong> Systematic tendencies (depth: +long/-short; lateral: +R/-L per Blueprint §3)</p>
+        <p><strong className="text-neutral-300">Precision (σ):</strong> Shot grouping consistency — lower is tighter</p>
       </div>
     </div>
   );

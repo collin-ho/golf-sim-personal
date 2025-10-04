@@ -85,7 +85,7 @@ async function scoringMain() {
   const drillRules = zDrillRules.parse(drillJson);
 
   console.log(`✅ Loaded drill: ${drillRules.name}`);
-  console.log(`   Distances: ${drillRules.distances_yd.join(', ')} yards`);
+  console.log(`   Distances: ${drillRules.distances_yd?.join(', ') || 'flexible'} yards`);
   console.log(`   Quality gates: ${Object.keys(drillRules.quality_gates || {}).join(', ') || 'none'}\n`);
 
   // Get drill database record for foreign key

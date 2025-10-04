@@ -6,6 +6,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { Sidebar } from "@/components/Sidebar";
 import { ScoreButton } from "@/components/ScoreButton";
 import { DeleteButton } from "@/components/DeleteButton";
+import { WeatherHeroCard } from "@/components/WeatherHeroCard";
 
 type DrillDefinition = {
   id: string;
@@ -46,6 +47,13 @@ type Round = {
   holes: Array<{ fir: boolean | null; gir: boolean | null }>;
 };
 
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+};
+
 export default function HomePage() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -54,6 +62,7 @@ export default function HomePage() {
   const [selectedDrill, setSelectedDrill] = useState<DrillDefinition | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [greeting, setGreeting] = useState('Good morning');
 
   const getSessions = () => {
     return fetch('/api/sessions', { cache: 'no-store' })
@@ -83,6 +92,7 @@ export default function HomePage() {
   };
 
   useEffect(() => {
+    setGreeting(getGreeting());
     Promise.all([getSessions(), getRounds(), getDrills()]).then(([sessionsData, roundsData, drillsData]) => {
       setSessions(sessionsData);
       setRounds(roundsData);
@@ -148,9 +158,9 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-neutral-950 flex items-center justify-center">
         <div className="text-center">
-          <div className="text-slate-400">Loading...</div>
+          <div className="text-neutral-400">Loading...</div>
         </div>
       </div>
     );
@@ -160,29 +170,23 @@ export default function HomePage() {
     <>
       <Sidebar />
 
-      <div className="min-h-screen bg-slate-900 pl-16">
-        {/* Top Action Bar */}
-        <div className="bg-slate-800 border-b border-slate-700 sticky top-0 z-30">
-          <div className="max-w-7xl mx-auto px-6 py-3">
-            <div className="flex items-center justify-between">
-              <h1 className="text-lg font-semibold text-slate-100">
-                Dashboard
-              </h1>
-              
-              <div className="flex gap-3">
-                <button
-                  onClick={handleStartTraining}
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium text-sm"
-                >
-                  Start Training
-                </button>
-                <Link
-                  href="/upload"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
-                >
-                  Upload Data
-                </Link>
-              </div>
+      <div className="min-h-screen bg-neutral-950">
+        {/* Header with Actions */}
+        <div className="px-6 pt-4 pb-2">
+          <div className="flex items-center justify-end max-w-7xl mx-auto">
+            <div className="flex gap-3">
+              <button
+                onClick={handleStartTraining}
+                className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 hover:scale-105 transition-all duration-200 font-medium text-sm shadow-lg hover:shadow-blue-500/20"
+              >
+                Start Training
+              </button>
+              <Link
+                href="/upload"
+                className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 hover:scale-105 transition-all duration-200 font-medium text-sm shadow-lg hover:shadow-blue-500/20"
+              >
+                Upload Data
+              </Link>
             </div>
           </div>
         </div>
@@ -190,14 +194,14 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-6 py-6">
           {/* Training Flow */}
           {trainingStep === 'drill-select' && (
-            <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
+            <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6 mb-6 shadow-xl">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-slate-100">
+                <h2 className="text-xl font-semibold text-white">
                   Choose a Drill to Practice
                 </h2>
                 <button
                   onClick={handleBackToHome}
-                  className="px-3 py-1.5 text-sm text-slate-300 hover:text-slate-100 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
+                  className="px-3 py-1.5 text-sm text-neutral-300 hover:text-white border border-neutral-700 rounded-xl hover:bg-neutral-800 hover:scale-105 transition-all duration-200"
                 >
                   ← Back
                 </button>
@@ -207,28 +211,28 @@ export default function HomePage() {
                 {drills.map(drill => {
                   // Safe access with fallbacks for drills without structure (e.g., DRILL-000)
                   const hasStructure = Array.isArray(drill.distances_yd) && drill.distances_yd.length > 0;
-                  const totalShots = hasStructure ? drill.distances_yd.length * (drill.shots_per_distance || 0) : null;
-                  const distancesText = hasStructure ? drill.distances_yd.join(', ') + 'yd' : null;
+                  const totalShots = hasStructure ? (drill.distances_yd?.length || 0) * (drill.shots_per_distance || 0) : null;
+                  const distancesText = hasStructure ? drill.distances_yd?.join(', ') + 'yd' : null;
 
                   return (
                     <div
                       key={drill.id}
                       onClick={() => handleDrillSelect(drill)}
-                      className="p-4 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 cursor-pointer transition-colors"
+                      className="p-4 border border-neutral-700 rounded-2xl hover:border-blue-500/50 hover:bg-neutral-800 hover:scale-[1.02] hover:shadow-xl cursor-pointer transition-all duration-200"
                     >
-                      <h3 className="font-semibold text-base text-slate-100 mb-2">
+                      <h3 className="font-semibold text-base text-white mb-2">
                         {drill.name}
                       </h3>
-                      <p className="text-sm text-slate-300 mb-3">
+                      <p className="text-sm text-neutral-300 mb-3">
                         {drill.description}
                       </p>
                       {hasStructure ? (
-                        <div className="text-xs text-slate-400 space-y-1">
-                          <div>{totalShots} shots across {drill.distances_yd.length} distances</div>
+                        <div className="text-xs text-neutral-400 space-y-1">
+                          <div>{totalShots} shots across {drill.distances_yd?.length} distances</div>
                           <div>{distancesText}</div>
                         </div>
                       ) : (
-                        <div className="text-xs text-slate-400">
+                        <div className="text-xs text-neutral-400">
                           Flexible practice - no predefined structure
                         </div>
                       )}
@@ -250,24 +254,27 @@ export default function HomePage() {
           {/* Dashboard Content - only show on home */}
           {trainingStep === 'home' && (
             <>
+              {/* Weather Hero Card */}
+              <WeatherHeroCard drills={drills} />
+
               {/* Quick Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 {/* Practice Stats */}
-                <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
-                  <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Practice Stats</h3>
+                <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 hover:border-emerald-500/30 hover:shadow-xl hover:scale-[1.02] transition-all duration-200">
+                  <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-wide mb-3">Practice Stats</h3>
                   <div className="space-y-1">
-                    <div className="text-3xl font-bold text-slate-100">{practiceStats.totalSessions}</div>
-                    <div className="text-sm text-slate-400">Sessions</div>
+                    <div className="text-3xl font-bold text-white">{practiceStats.totalSessions}</div>
+                    <div className="text-sm text-neutral-400">Sessions</div>
                     {practiceStats.lastSession && (
-                      <div className="text-xs text-slate-500 mt-2">
+                      <div className="text-xs text-neutral-600 mt-2">
                         Last: {formatDistanceToNow(new Date(practiceStats.lastSession), { addSuffix: true })}
                       </div>
                     )}
-                    <div className="text-xs text-slate-400 mt-1">
+                    <div className="text-xs text-neutral-400 mt-1">
                       {practiceStats.totalBallsHit} balls hit
                     </div>
                     {practiceStats.mostUsedClub && (
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-neutral-400">
                         Most used: {practiceStats.mostUsedClub}
                       </div>
                     )}
@@ -275,13 +282,13 @@ export default function HomePage() {
                 </div>
 
                 {/* Rounds Stats */}
-                <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
-                  <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Rounds Stats</h3>
+                <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 hover:border-blue-500/30 hover:shadow-xl hover:scale-[1.02] transition-all duration-200">
+                  <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-wide mb-3">Rounds Stats</h3>
                   <div className="space-y-1">
-                    <div className="text-3xl font-bold text-slate-100">{roundsStats.totalRounds}</div>
-                    <div className="text-sm text-slate-400">Rounds</div>
+                    <div className="text-3xl font-bold text-white">{roundsStats.totalRounds}</div>
+                    <div className="text-sm text-neutral-400">Rounds</div>
                     {roundsStats.lastRound && (
-                      <div className="text-xs text-slate-500 mt-2">
+                      <div className="text-xs text-neutral-600 mt-2">
                         Last: {formatDistanceToNow(new Date(roundsStats.lastRound), { addSuffix: true })}
                       </div>
                     )}
@@ -289,19 +296,19 @@ export default function HomePage() {
                 </div>
 
                 {/* Recent Score */}
-                <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
-                  <h3 className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">Recent Score</h3>
+                <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 hover:border-amber-500/30 hover:shadow-xl hover:scale-[1.02] transition-all duration-200">
+                  <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-wide mb-3">Recent Score</h3>
                   <div className="space-y-1">
                     {recentScore !== null ? (
                       <>
-                        <div className="text-3xl font-bold text-slate-100">{recentScore.toFixed(1)}</div>
-                        <div className="text-sm text-slate-400">/100</div>
-                        <div className="text-xs text-slate-500 mt-2">
+                        <div className="text-3xl font-bold text-white">{recentScore.toFixed(1)}</div>
+                        <div className="text-sm text-neutral-400">/100</div>
+                        <div className="text-xs text-neutral-600 mt-2">
                           {sessions[0].drill?.name || 'Latest drill'}
                         </div>
                       </>
                     ) : (
-                      <div className="text-sm text-slate-400">No scores yet</div>
+                      <div className="text-sm text-neutral-400">No scores yet</div>
                     )}
                   </div>
                 </div>
@@ -310,12 +317,12 @@ export default function HomePage() {
               {/* Main Content - Practice Sessions & Rounds */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Practice Sessions Card */}
-                <div className="bg-slate-800 rounded-lg border border-slate-700">
-                  <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-slate-100">Recent Practice Sessions</h2>
+                <div className="bg-neutral-900 rounded-xl border border-neutral-800 shadow-xl overflow-hidden">
+                  <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-white">Recent Practice Sessions</h2>
                     <Link
                       href="/sessions"
-                      className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                      className="text-sm text-blue-400 hover:text-blue-300 hover:scale-105 font-medium transition-all duration-200"
                     >
                       View All →
                     </Link>
@@ -324,8 +331,8 @@ export default function HomePage() {
                   <div className="p-4">
                     {sessions.length === 0 ? (
                       <div className="text-center py-8">
-                        <p className="text-slate-400 text-sm">No sessions found.</p>
-                        <p className="text-xs text-slate-500 mt-2">
+                        <p className="text-neutral-400 text-sm">No sessions found.</p>
+                        <p className="text-xs text-neutral-600 mt-2">
                           Click "Start Training" to begin a guided practice session
                         </p>
                       </div>
@@ -341,14 +348,14 @@ export default function HomePage() {
                             <Link
                               key={session.id}
                               href={`/sessions/${session.id}`}
-                              className="block p-3 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-colors"
+                              className="block p-3 border border-neutral-700 rounded-xl hover:border-blue-500/50 hover:bg-neutral-800 hover:scale-[1.01] hover:shadow-lg transition-all duration-200"
                             >
                               <div className="flex justify-between items-start">
                                 <div className="flex-1 min-w-0">
-                                  <h3 className="text-sm font-medium text-slate-100 truncate mb-1">
+                                  <h3 className="text-sm font-medium text-white truncate mb-1">
                                     {session.drill?.name || "Practice Session"}
                                   </h3>
-                                  <p className="text-xs text-slate-400">
+                                  <p className="text-xs text-neutral-400">
                                     {sessionTime} • {session._count.shots} shots
                                   </p>
                                 </div>
@@ -358,7 +365,7 @@ export default function HomePage() {
                                       <div className="text-lg font-bold text-emerald-400">
                                         {session.scores[0].normalizedScore.toFixed(1)}
                                       </div>
-                                      <div className="text-xs text-slate-500">/100</div>
+                                      <div className="text-xs text-neutral-600">/100</div>
                                     </div>
                                   ) : (
                                     <ScoreButton sessionId={session.id} />
@@ -377,7 +384,7 @@ export default function HomePage() {
                           <div className="text-center pt-2">
                             <Link
                               href="/sessions"
-                              className="text-sm text-slate-400 hover:text-slate-200 transition-colors"
+                              className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
                             >
                               Show More ({sessions.length - 5} more) ↓
                             </Link>
@@ -389,12 +396,12 @@ export default function HomePage() {
                 </div>
 
                 {/* Rounds Card */}
-                <div className="bg-slate-800 rounded-lg border border-slate-700">
-                  <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-slate-100">Recent Rounds</h2>
+                <div className="bg-neutral-900 rounded-xl border border-neutral-800 shadow-xl overflow-hidden">
+                  <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-white">Recent Rounds</h2>
                     <Link
                       href="/rounds"
-                      className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                      className="text-sm text-blue-400 hover:text-blue-300 hover:scale-105 font-medium transition-all duration-200"
                     >
                       View All →
                     </Link>
@@ -403,8 +410,8 @@ export default function HomePage() {
                   <div className="p-4">
                     {rounds.length === 0 ? (
                       <div className="text-center py-8">
-                        <p className="text-slate-400 text-sm">No rounds found.</p>
-                        <p className="text-xs text-slate-500 mt-2">
+                        <p className="text-neutral-400 text-sm">No rounds found.</p>
+                        <p className="text-xs text-neutral-600 mt-2">
                           Upload a round CSV to track your course performance
                         </p>
                       </div>
@@ -425,17 +432,17 @@ export default function HomePage() {
                             <Link
                               key={round.id}
                               href={`/rounds/${round.id}`}
-                              className="block p-3 border border-slate-600 rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-colors"
+                              className="block p-3 border border-neutral-700 rounded-xl hover:border-blue-500/50 hover:bg-neutral-800 hover:scale-[1.01] hover:shadow-lg transition-all duration-200"
                             >
                               <div className="flex justify-between items-start">
                                 <div className="flex-1 min-w-0">
-                                  <h3 className="text-sm font-medium text-slate-100 truncate mb-1">
+                                  <h3 className="text-sm font-medium text-white truncate mb-1">
                                     {round.course || 'Unknown Course'}
                                   </h3>
-                                  <p className="text-xs text-slate-400 mb-1">
+                                  <p className="text-xs text-neutral-400 mb-1">
                                     {roundDate} • {round.stats.holesPlayed} holes • {scoreText}
                                   </p>
-                                  <p className="text-xs text-slate-500">
+                                  <p className="text-xs text-neutral-600">
                                     {firPct}% FIR • {girPct}% GIR
                                   </p>
                                 </div>
@@ -454,7 +461,7 @@ export default function HomePage() {
                           <div className="text-center pt-2">
                             <Link
                               href="/rounds"
-                              className="text-sm text-slate-400 hover:text-slate-200 transition-colors"
+                              className="text-sm text-neutral-400 hover:text-neutral-200 transition-colors"
                             >
                               Show More ({rounds.length - 5} more) ↓
                             </Link>
@@ -549,49 +556,49 @@ function DrillInstructions({
   };
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6 mb-6">
+    <div className="bg-neutral-900 rounded-2xl border border-neutral-800 p-6 mb-6 shadow-xl">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-semibold text-slate-100">
+          <h2 className="text-xl font-semibold text-white">
             {drill.name}
           </h2>
-          <p className="text-slate-300 mt-1 text-sm">{drill.description}</p>
+          <p className="text-neutral-300 mt-1 text-sm">{drill.description}</p>
         </div>
         <button
           onClick={onBack}
-          className="px-3 py-1.5 text-sm text-slate-300 hover:text-slate-100 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
+          className="px-3 py-1.5 text-sm text-neutral-300 hover:text-white border border-neutral-700 rounded-xl hover:bg-neutral-800 hover:scale-105 transition-all duration-200"
         >
           ← Back
         </button>
       </div>
 
       <div className="mb-8">
-        <h3 className="text-base font-medium text-slate-200 mb-3">Drill Instructions:</h3>
-        <div className="bg-slate-700 border border-slate-600 rounded-lg p-4">
+        <h3 className="text-base font-medium text-neutral-200 mb-3">Drill Instructions:</h3>
+        <div className="bg-neutral-800 border border-neutral-700 rounded-xl p-4">
           <ul className="space-y-2">
             {getShotInstructions().map((instruction, i) => (
               <li key={i} className="flex items-start">
                 <span className="text-blue-400 mr-2">•</span>
-                <span className="text-slate-200">{instruction}</span>
+                <span className="text-neutral-200">{instruction}</span>
               </li>
             ))}
           </ul>
           {Array.isArray(drill.distances_yd) && drill.distances_yd.length > 0 && drill.shots_per_distance && (
-            <p className="text-slate-300 mt-3 font-medium text-sm">
-              Total: {drill.distances_yd.length * drill.shots_per_distance} shots
+            <p className="text-neutral-300 mt-3 font-medium text-sm">
+              Total: {(drill.distances_yd?.length || 0) * drill.shots_per_distance} shots
             </p>
           )}
         </div>
       </div>
 
       <div className="mb-6">
-        <h3 className="text-base font-medium text-slate-200 mb-3">Upload your FSX practice session:</h3>
+        <h3 className="text-base font-medium text-neutral-200 mb-3">Upload your FSX practice session:</h3>
 
         <div
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
+          className={`border-2 border-dashed rounded-xl p-8 text-center transition-all duration-200 ${
             isDragging
-              ? 'border-blue-500 bg-slate-700'
-              : 'border-slate-600 hover:border-slate-500'
+              ? 'border-blue-500 bg-neutral-800 scale-[1.02]'
+              : 'border-neutral-700 hover:border-neutral-600 hover:bg-neutral-800/50'
           }`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -605,10 +612,10 @@ function DrillInstructions({
             id="training-upload"
           />
           <label htmlFor="training-upload" className="cursor-pointer">
-            <div className="text-slate-400 mb-3 text-sm">
+            <div className="text-neutral-400 mb-3 text-sm">
               {isDragging ? 'Drop your CSV file here' : 'Drop FSX CSV here or click to browse'}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-neutral-600">
               Your session will be automatically analyzed and scored
             </p>
           </label>

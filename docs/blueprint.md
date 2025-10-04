@@ -339,6 +339,94 @@ docker-compose.yml              ← local PostgreSQL setup
 - [x] "View All" links to dedicated /sessions and /rounds pages
 - [ ] Suggestion algorithm based on weakest 2 skills in last 4 weeks (deferred for v1.1)
 
+### 7.1.1 Weather Hero Card ✅ COMPLETE (v0.19.0)
+
+**Overview:** Apple Weather-inspired personalized dashboard hero card with live weather, time, and drill recommendation.
+
+**Stories**
+- As a user, I see a personalized greeting with my name and current time
+- As a user, I see live weather conditions for my location displayed as a dynamic background
+- As a user, I receive a recommended drill to practice today
+
+**Acceptance**
+- [x] Personalized greeting based on time of day ("Good morning/afternoon/evening, [Name]")
+- [x] User name display (hardcoded "Collin" for MVP, see Future Enhancements)
+- [x] Live weather data from OpenWeatherMap API
+- [x] Dynamic gradient background based on weather conditions and time of day
+- [x] Current temperature, feels-like, humidity, wind speed
+- [x] Weather condition icon and description
+- [x] Current time with automatic minute-by-minute updates
+- [x] User timezone support (EST/America/New_York for MVP)
+- [x] Drill recommendation with name, description, and "Start Training" link
+- [x] 10-minute weather data caching to minimize API calls
+- [x] Responsive design (mobile + desktop)
+- [x] Error handling for weather API failures
+
+**Design Details (Apple Weather Style)**
+- **Dynamic Gradients by Condition:**
+  - Clear Day: Blue sky gradient (`from-blue-500 via-sky-400 to-blue-600`)
+  - Clear Night: Deep indigo/purple gradient (`from-indigo-950 via-purple-950 to-neutral-900`)
+  - Cloudy: Gray gradient (`from-gray-500 via-gray-600 to-gray-700`)
+  - Rain: Slate/gray gradient (`from-slate-600 via-gray-700 to-slate-800`)
+  - Night variations: Darker gradients for all conditions after 8pm
+- **Layout:** Single hero card above quick stats
+- **Height:** Minimum 240px, auto-expands on mobile
+- **Content Grid:** 2-column layout on desktop (weather left, drill right)
+- **Glassmorphism:** Frosted glass effect cards (`backdrop-blur-md bg-white/10 border-white/20`)
+- **Typography:** Large time display (text-6xl), personalized greeting (text-4xl)
+
+**Technical Implementation**
+- **Weather API Route:** `/app/api/weather/route.ts`
+  - Server-side proxy for consistent caching
+  - Fetches from Open-Meteo API (free, no API key required)
+  - 10-minute revalidation cache
+  - Maps WMO weather codes to simplified conditions
+  - Returns simplified weather object
+- **Component:** `/components/WeatherHeroCard.tsx`
+  - Client-side React component with state management
+  - Auto-refresh weather every 10 minutes
+  - Auto-update time every 1 minute
+  - Conditional gradient rendering based on weather + time
+  - Random drill selection from active drills (excludes DRILL-000)
+- **No API Key Required:** Uses Open-Meteo's free public API
+  - No rate limits for reasonable use
+  - Open source weather data
+  - No signup required
+
+**Future Enhancements (post-Clerk auth §11):**
+- [ ] Replace hardcoded "Collin" with `user.name` from Clerk profile
+- [ ] Replace Chapel Hill, NC with `user.location` (lat/lon) from database
+- [ ] Replace EST timezone with `user.timezone` from user preferences
+- [ ] User settings page to configure location and timezone
+- [ ] Metric/Imperial unit preference
+
+**Future Drill Algorithm (§7.4):**
+- [ ] Replace random drill selection with smart recommendation algorithm:
+  - Analyze weakest 2 skills from last 4 weeks (rolling median scores)
+  - Weight by recency (prioritize skills not practiced recently)
+  - Match drill difficulty to user handicap tier (§Appendix G)
+  - Consider weather conditions (e.g., don't recommend outdoor drills in rain)
+  - Rotate through skill categories to ensure balanced training
+
+**API Reference:**
+- **Open-Meteo API:** https://open-meteo.com/en/docs
+- **Free Tier:** No API key required, no rate limits for reasonable use
+- **Data Source:** Open source weather data (NOAA, DWD, etc.)
+- **Weather Codes:** WMO standard weather interpretation codes
+- **Coordinates (Chapel Hill, NC):** 35.9132°N, 79.0558°W
+
+**DoD §7.1.1**
+- [x] Weather API route implemented with error handling
+- [x] WeatherHeroCard component built with Apple-style design
+- [x] Dynamic gradients for all weather conditions
+- [x] Time and weather auto-refresh
+- [x] Random drill recommendation
+- [x] All future personalization features documented with TODO comments
+- [x] No API key required (using Open-Meteo free API)
+- [x] Integrated into dashboard homepage
+- [x] Mobile responsive design
+- [x] Graceful error handling (weather API failures don't crash page)
+
 ### 7.2 Upload & Mapping Wizard ✅ COMPLETE
 
 **Stories**
@@ -411,15 +499,20 @@ docker-compose.yml              ← local PostgreSQL setup
 **Acceptance**
 - [ ] Standardized tests with fixed rules; historical compare
 
-### 7.6 Design System ✅ COMPLETE (v0.14.0)
+### 7.6 Design System ✅ COMPLETE (v0.17.0 - BLACK/CHARCOAL)
 
-**Overview:** Dark-first design system inspired by Cursor IDE and Claude.ai aesthetics.
+**Overview:** Pure BLACK & CHARCOAL design system inspired by Apple's dark mode aesthetic. Zero color cast, maximum contrast.
 
-**Color Palette (Slate-based):**
-- **Backgrounds:** slate-900 (primary), slate-800 (cards), slate-700 (elevated)
-- **Text:** slate-100 (primary), slate-300 (secondary), slate-400 (tertiary)
-- **Borders:** slate-700 (subtle), slate-600 (default)
+**Color Palette (v0.17.0 - Pure Neutrals):**
+- **Backgrounds:** Black #000000 (primary), neutral-900 #171717 (cards), neutral-800 #262626 (elevated)
+- **Text:** White #ffffff (primary), neutral-50 #fafafa (secondary), neutral-400 #a3a3a3 (tertiary)
+- **Borders:** neutral-800 #262626 (subtle), neutral-700 #404040 (default)
 - **Accents:** blue-500 (primary), emerald-500 (success), amber-500 (warning), red-500 (danger)
+
+**Contrast Ratios (WCAG AAA Compliant):**
+- Primary text (white on black): 21:1
+- Secondary text (neutral-50 on black): 19:1
+- Tertiary text (neutral-400 on black): 9:1
 
 **Typography:**
 - **Font:** Inter (weights 300-700)
@@ -488,6 +581,8 @@ Alternatives:
 ```
 
 **CHANGELOG**
+- v0.19.0: **Weather Hero Card** - Added Apple Weather-inspired personalized dashboard hero card with live weather, time, and drill recommendations. Created `/app/api/weather/route.ts` server-side proxy for Open-Meteo API (10-minute cache, no API key required). Built `/components/WeatherHeroCard.tsx` with dynamic gradients based on weather conditions and time of day (8 different gradient combinations: clear/cloudy/rain/snow × day/night). Features: personalized greeting with user name (hardcoded "Collin"), live weather data (temp, humidity, wind), automatic time updates every minute (EST timezone), random drill recommendation (TODO: algorithm based on weakest skills §7.4). Glassmorphism design with frosted glass effect cards. Maps WMO weather codes to simplified conditions. All future personalization features documented with TODO comments for post-Clerk auth (§11): user.name, user.location, user.timezone, smart drill algorithm. Removed static greeting from header, integrated weather card above quick stats. Refs: §7.1.1, §4 (API), §7.6 (Design System); DoD: §7.1.1.
+- v0.17.0: **BLACK/CHARCOAL Redesign** - Complete color system overhaul from slate (blue-tinted) to pure BLACK and CHARCOAL neutral grays. Updated CSS variables and all 25 UI files (app/globals.css + all TSX components). Replaced slate-900/800/700 with pure black (#000000) + neutral-900/800/700 (#171717, #262626, #404040). Zero color cast, maximum contrast (21:1 white on black). Apple-like dark mode aesthetic with WCAG AAA compliance. Sleek, modern, professional. Batch replaced all Tailwind slate classes with neutral equivalents across entire codebase. Refs: §7.6, ADR-005 (v0.17.0 update); DoD: §7.6.
 - v0.14.0: **Dark Mode Design System** - Complete UI transformation to dark-first design inspired by Cursor IDE and Claude.ai. Removed all emoji navigation (⛳, 🏌️, 🎯, etc.), replaced with minimal Lucide React icons. Implemented slate color palette (slate-900 backgrounds, slate-100 text, blue/emerald accents). Redesigned sidebar to persistent hover-activated left rail (64px collapsed, 240px expanded). Updated all 25 UI files: pages (dashboard, sessions, rounds, upload), components (all session/round components), charts (dark-compatible tooltips and axis labels). Added CSS variables for design tokens. Professional data analytics aesthetic, golf theming only in visualizations. Refs: §7.6, ADR-005; DoD: §7.6.
 - v0.10.1: **DRILL-001 Wedge Ladder Update** - Modified distances from [60, 75, 90, 105, 120] to [40, 50, 60, 70, 85, 100] for more comprehensive short game coverage. Bumped version to 1.2.0.
 - v0.10.0: **Shot-level Round Analytics** - Added interactive dispersion charts, proximity statistics, and club filtering to round detail pages. Created RoundDispersionChart, RoundProximityStats, RoundClubTabs, and RoundShotTable components with golf-themed visualizations and performance metrics. Implemented club categorization (Driver, Irons, Wedges) and filtering. Refs: §13 M3, TASK-###; DoD: §7.3 round analytics.

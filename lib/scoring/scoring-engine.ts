@@ -149,6 +149,11 @@ export function scoreSession(
       });
     } else {
       // Traditional ring-based scoring
+      // TypeScript needs explicit check that this is ring-based variant
+      if (!('rings_ft' in drillRules.scoring)) {
+        throw new Error('Invalid drill scoring configuration: expected ring-based scoring');
+      }
+      
       const proximityResult = scoreProximity(
         shot.carry_yd,
         shot.offline_yd,
@@ -173,7 +178,7 @@ export function scoreSession(
         carry_yd: shot.carry_yd,
       },
       drillRules.quality_gates as any
-    ) : { total_bonus: 0, gate_results: [] };
+    ) : { total_bonus: 0, gates: [] };
 
     // Detect outliers
     const outliers = detectOutliers({

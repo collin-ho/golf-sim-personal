@@ -307,15 +307,15 @@ export default function UploadWizardPage() {
   return (
     <>
       <Sidebar />
-      <div className="min-h-screen bg-slate-900 pl-16 p-8">
+      <div className="min-h-screen bg-neutral-950 p-8">
         <div className="max-w-6xl mx-auto">
           <div className="mb-6">
-          <a href="/" className="px-4 py-2 bg-slate-700 text-slate-200 rounded-lg hover:bg-slate-600 transition-colors font-medium text-sm">← Dashboard</a>
+          <a href="/" className="px-4 py-2 bg-neutral-800 text-neutral-200 rounded-lg hover:bg-neutral-700 transition-colors font-medium text-sm">← Dashboard</a>
         </div>
-        <h1 className="text-2xl font-bold text-slate-100 mb-2">
+        <h1 className="text-2xl font-bold text-white mb-2">
           {csvType === 'round' ? 'Upload Round' : csvType === 'practice' ? (selectedDrill ? `Upload ${selectedDrill.name}` : 'Upload Practice Session') : 'Upload CSV'}
         </h1>
-        <p className="text-slate-400 mb-8">
+        <p className="text-neutral-400 mb-8">
           {csvType === 'round' ? 'Import round CSV with hole-by-hole stats' : csvType === 'practice' ? (selectedDrill ? `Upload your FSX CSV for ${selectedDrill.name} - shots will be automatically mapped` : 'Import FSX practice CSV and map to drill targets') : 'Drag and drop your FSX CSV file'}
         </p>
 
@@ -330,7 +330,7 @@ export default function UploadWizardPage() {
           />
           {csvType === 'practice' && (
             <>
-              <div className="flex-1 h-0.5 bg-slate-700" />
+              <div className="flex-1 h-0.5 bg-neutral-800" />
               <StepIndicator
                 label="Preview"
                 active={step === 'preview'}
@@ -338,7 +338,7 @@ export default function UploadWizardPage() {
                 onClick={() => parsedShots.length > 0 && setStep('preview')}
                 clickable={parsedShots.length > 0 && step !== 'preview'}
               />
-              <div className="flex-1 h-0.5 bg-slate-700" />
+              <div className="flex-1 h-0.5 bg-neutral-800" />
               {!selectedDrill && (
                 <>
                   <StepIndicator
@@ -348,7 +348,7 @@ export default function UploadWizardPage() {
                     onClick={() => parsedShots.length > 0 && setStep('drill-select')}
                     clickable={parsedShots.length > 0 && step !== 'drill-select'}
                   />
-                  <div className="flex-1 h-0.5 bg-slate-700" />
+                  <div className="flex-1 h-0.5 bg-neutral-800" />
                 </>
               )}
               {selectedDrill?.upload_criteria?.mapping_type !== 'sequential_distances' &&
@@ -361,12 +361,12 @@ export default function UploadWizardPage() {
                     onClick={() => selectedDrill && setStep('mapping')}
                     clickable={selectedDrill !== null && step !== 'mapping'}
                   />
-                  <div className="flex-1 h-0.5 bg-slate-700" />
+                  <div className="flex-1 h-0.5 bg-neutral-800" />
                 </>
               )}
             </>
           )}
-          <div className="flex-1 h-0.5 bg-gray-300" />
+          <div className="flex-1 h-0.5 bg-neutral-700" />
           <StepIndicator 
             label="Confirm" 
             active={step === 'confirm'} 
@@ -514,10 +514,10 @@ export default function UploadWizardPage() {
         )}
 
         {step === 'saving' && (
-          <div className="bg-slate-800 rounded-lg border border-slate-700 p-12 text-center">
-            <div className="mb-4 text-slate-400">Saving...</div>
+          <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-12 text-center">
+            <div className="mb-4 text-neutral-400">Saving...</div>
             <h2 className="text-xl font-semibold mb-2">Saving Session...</h2>
-            <p className="text-slate-300">Creating session and importing shots</p>
+            <p className="text-neutral-300">Creating session and importing shots</p>
           </div>
         )}
         </div>
@@ -546,12 +546,12 @@ function StepIndicator({
     >
       <div className={`
         w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors
-        ${complete ? 'bg-emerald-600 text-white' : active ? 'bg-blue-600 text-white' : 'bg-slate-600 text-slate-300'}
+        ${complete ? 'bg-emerald-600 text-white' : active ? 'bg-blue-600 text-white' : 'bg-neutral-700 text-neutral-300'}
         ${clickable ? 'hover:ring-2 hover:ring-blue-300' : ''}
       `}>
         {complete ? '✓' : ''}
       </div>
-      <span className={`text-xs whitespace-nowrap ${active ? 'font-medium text-slate-200' : 'text-slate-500'}`}>{label}</span>
+      <span className={`text-xs whitespace-nowrap ${active ? 'font-medium text-neutral-200' : 'text-neutral-600'}`}>{label}</span>
     </div>
   );
 }
@@ -602,13 +602,13 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
   };
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-8">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-8">
       <h2 className="text-xl font-semibold mb-4">Select CSV File</h2>
       
       {errors.length > 0 && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded">
-          <p className="font-medium text-red-800 mb-2">Parsing Errors:</p>
-          <ul className="list-disc list-inside text-sm text-red-700">
+        <div className="mb-4 p-4 bg-red-950/50 border border-red-500/30 rounded">
+          <p className="font-medium text-red-400 mb-2">Parsing Errors:</p>
+          <ul className="list-disc list-inside text-sm text-red-300">
             {errors.map((err, i) => <li key={i}>{err}</li>)}
           </ul>
         </div>
@@ -618,8 +618,8 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
         id="csv-drop-zone"
         className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
           isDragging 
-            ? 'border-blue-500 bg-blue-50' 
-            : 'border-gray-300 hover:border-blue-400'
+            ? 'border-blue-500 bg-blue-950/30' 
+            : 'border-neutral-700 hover:border-blue-400'
         }`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -633,17 +633,17 @@ function UploadStep({ onFileSelect, errors }: { onFileSelect: (e: React.ChangeEv
           id="csv-upload"
         />
         <label htmlFor="csv-upload" className="cursor-pointer block">
-          <div className="mb-4"><FileText className="w-12 h-12 text-slate-400 mx-auto" /></div>
+          <div className="mb-4"><FileText className="w-12 h-12 text-neutral-400 mx-auto" /></div>
           <p className="text-lg font-medium mb-2">
             {isDragging ? 'Drop CSV file here' : 'Drop FSX CSV here or click to browse'}
           </p>
-          <p className="text-sm text-slate-400">Supported: FSX Play practice session exports</p>
+          <p className="text-sm text-neutral-400">Supported: FSX Play practice session exports</p>
         </label>
       </div>
 
-      <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded">
-        <p className="text-sm text-blue-800">
-          <strong>Expected format:</strong> FSX Play practice session CSV with headers like "Shot Number", "Club Name", "Carry (yds)", etc.
+      <div className="mt-6 p-4 bg-neutral-800 border border-neutral-700 rounded">
+        <p className="text-sm text-neutral-300">
+          <strong className="text-white">Expected format:</strong> FSX Play practice session CSV with headers like "Shot Number", "Club Name", "Carry (yds)", etc.
         </p>
       </div>
     </div>
@@ -668,21 +668,21 @@ function PreviewStep({
   }, {} as Record<string, number>);
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
       <h2 className="text-xl font-semibold mb-4">Preview Shots</h2>
       
       <div className="mb-4 flex items-center gap-4">
         <div className="text-sm">
           <span className="font-medium">{selectedCount}</span> of {shots.length} shots selected
         </div>
-        <div className="text-sm text-slate-300">
+        <div className="text-sm text-neutral-300">
           Clubs: {Object.entries(clubCounts).map(([club, count]) => `${club} (${count})`).join(', ')}
         </div>
       </div>
 
       <div className="overflow-x-auto max-h-96 overflow-y-auto border rounded">
         <table className="w-full text-sm">
-          <thead className="bg-slate-700/50 sticky top-0">
+          <thead className="bg-neutral-800/50 sticky top-0">
             <tr>
               <th className="p-2 text-left">
                 <input 
@@ -711,7 +711,7 @@ function PreviewStep({
             {shots.map((shot, idx) => (
               <tr 
                 key={idx} 
-                className={`border-t ${!shot.selected ? 'opacity-40' : ''} ${shot.warnings.length > 0 ? 'bg-yellow-50' : ''}`}
+                className={`border-t border-neutral-800 ${!shot.selected ? 'opacity-40' : ''} ${shot.warnings.length > 0 ? 'bg-yellow-950/30' : ''}`}
               >
                 <td className="p-2">
                   <input 
@@ -720,7 +720,7 @@ function PreviewStep({
                     onChange={() => onToggleShot(idx)}
                   />
                 </td>
-                <td className="p-2 text-slate-300">{shot.shot_number}</td>
+                <td className="p-2 text-neutral-300">{shot.shot_number}</td>
                 <td className="p-2 font-medium">{shot.club}</td>
                 <td className="p-2 text-right">{shot.carry_yd.toFixed(1)}</td>
                 <td className="p-2 text-right">{shot.offline_yd.toFixed(1)}</td>
@@ -739,7 +739,7 @@ function PreviewStep({
       <div className="mt-6 flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+          className="px-4 py-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 text-neutral-300 transition-colors"
         >
           ← Back
         </button>
@@ -785,7 +785,7 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
   }
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
       <h2 className="text-xl font-semibold mb-4">Select Drill</h2>
       
       <div className="grid gap-4">
@@ -806,14 +806,14 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
             <div 
               key={drill.id}
               onClick={() => onSelectDrill(drill.id)}
-              className="p-4 border border-slate-600 rounded-lg hover:border-blue-400 hover:bg-slate-700/50 cursor-pointer transition-colors"
+              className="p-4 border border-neutral-700 rounded-lg hover:border-blue-400 hover:bg-neutral-800/50 cursor-pointer transition-colors"
             >
-              <h3 className="font-semibold text-slate-100">{drill.name}</h3>
-              <p className="text-sm text-slate-300 mt-1">
+              <h3 className="font-semibold text-white">{drill.name}</h3>
+              <p className="text-sm text-neutral-300 mt-1">
                 {description}
               </p>
               {uploadCriteria && uploadCriteria.expected_clubs && (
-                <p className="text-xs text-slate-400 mt-2">
+                <p className="text-xs text-neutral-400 mt-2">
                   Expects: {uploadCriteria.expected_clubs?.join(', ') || 'Any clubs'} • {uploadCriteria.total_shots || 'Variable'} total shots
                 </p>
               )}
@@ -825,7 +825,7 @@ function DrillSelectStep({ onSelectDrill, onBack }: { onSelectDrill: (drillId: s
       <div className="mt-6">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+          className="px-4 py-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 text-neutral-300 transition-colors"
         >
           ← Back
         </button>
@@ -854,12 +854,12 @@ function MappingStep({
   // If this is a flexible_clusters drill, skip directly to confirm
   if (drill.upload_criteria?.mapping_type === 'flexible_clusters') {
     return (
-      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+      <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
         <h2 className="text-xl font-semibold mb-4">Free Practice - No Mapping Needed</h2>
         
-        <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded">
-          <p className="font-medium text-blue-800 mb-2">✓ Automatic Target Creation</p>
-          <p className="text-sm text-blue-700">
+        <div className="mb-4 p-4 bg-neutral-800 border border-neutral-700 rounded">
+          <p className="font-medium text-blue-400 mb-2">✓ Automatic Target Creation</p>
+          <p className="text-sm text-neutral-300">
             This drill automatically creates targets from your shots. No manual mapping required!
           </p>
         </div>
@@ -867,7 +867,7 @@ function MappingStep({
         <div className="mt-6 flex justify-between">
           <button 
             onClick={onBack}
-            className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+            className="px-4 py-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 text-neutral-300 transition-colors"
           >
             ← Back
           </button>
@@ -883,18 +883,18 @@ function MappingStep({
   }
   
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
       <h2 className="text-xl font-semibold mb-4">Map Shots to Targets</h2>
       
       {distances.length === 0 && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded">
-          <p className="font-medium text-red-800 mb-2">⚠️ Error: No target distances found for this drill</p>
-          <p className="text-sm text-red-700">
-            Make sure drills are loaded in the database. Run: <code className="px-1 bg-red-100">npm run load:drills</code>
+        <div className="mb-4 p-4 bg-red-950/50 border border-red-500/30 rounded">
+          <p className="font-medium text-red-400 mb-2">⚠️ Error: No target distances found for this drill</p>
+          <p className="text-sm text-red-300">
+            Make sure drills are loaded in the database. Run: <code className="px-1 bg-red-950/50">npm run load:drills</code>
           </p>
           <details className="mt-2">
-            <summary className="text-xs cursor-pointer text-red-600">Debug info</summary>
-            <pre className="text-xs mt-2 bg-slate-700 p-2 rounded overflow-auto text-slate-300">
+            <summary className="text-xs cursor-pointer text-red-400">Debug info</summary>
+            <pre className="text-xs mt-2 bg-neutral-800 p-2 rounded overflow-auto text-neutral-300">
               {JSON.stringify(drill, null, 2)}
             </pre>
           </details>
@@ -902,9 +902,9 @@ function MappingStep({
       )}
       
       {warnings.length > 0 && (
-        <div className="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded">
-          <p className="font-medium text-yellow-800 mb-2">⚠️ Validation Warnings:</p>
-          <ul className="list-disc list-inside text-sm text-yellow-700">
+        <div className="mb-4 p-4 bg-yellow-950/50 border border-yellow-500/30 rounded">
+          <p className="font-medium text-yellow-400 mb-2">⚠️ Validation Warnings:</p>
+          <ul className="list-disc list-inside text-sm text-yellow-300">
             {warnings.map((w, i) => <li key={i}>{w}</li>)}
           </ul>
         </div>
@@ -914,17 +914,17 @@ function MappingStep({
         <h3 className="font-medium mb-3">Club Groups Detected:</h3>
         <div className="space-y-3">
           {clubGroups.map((group, idx) => (
-            <div key={idx} className="p-4 border border-slate-600 rounded-lg bg-slate-700/50">
+            <div key={idx} className="p-4 border border-neutral-700 rounded-lg bg-neutral-800/50">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-semibold text-lg">{group.club}</span>
-                  <span className="text-slate-300 ml-3">{group.shots.length} shots</span>
-                  <span className="text-xs text-slate-400 ml-2">
+                  <span className="text-neutral-300 ml-3">{group.shots.length} shots</span>
+                  <span className="text-xs text-neutral-400 ml-2">
                     (#{group.shots[0].shot_number} - #{group.shots[group.shots.length - 1].shot_number})
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="text-sm text-slate-300">Target:</label>
+                  <label className="text-sm text-neutral-300">Target:</label>
                   <select 
                     value={group.mappedTarget ?? ''}
                     onChange={(e) => {
@@ -952,7 +952,7 @@ function MappingStep({
       <div className="mt-6 flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+          className="px-4 py-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 text-neutral-300 transition-colors"
         >
           ← Back
         </button>
@@ -1009,50 +1009,50 @@ function RoundConfirmStep({
   }, 0);
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
       <h2 className="text-xl font-semibold mb-4">Confirm Round Upload</h2>
       
       <div className="space-y-4 mb-6">
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded">
-          <h3 className="font-semibold mb-2">🏌️ Round Summary</h3>
+        <div className="p-4 bg-neutral-800 border border-neutral-700 rounded">
+          <h3 className="font-semibold mb-2 text-white">🏌️ Round Summary</h3>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <span className="text-slate-400">File:</span>
-              <span className="ml-2 font-medium">{file.name}</span>
+              <span className="text-neutral-400">File:</span>
+              <span className="ml-2 font-medium text-white">{file.name}</span>
             </div>
             <div>
-              <span className="text-slate-400">Course:</span>
-              <span className="ml-2 font-medium">{courseName}</span>
+              <span className="text-neutral-400">Course:</span>
+              <span className="ml-2 font-medium text-white">{courseName}</span>
             </div>
             <div>
-              <span className="text-slate-400">Date:</span>
-              <span className="ml-2 font-medium">{sessionDate}</span>
+              <span className="text-neutral-400">Date:</span>
+              <span className="ml-2 font-medium text-white">{sessionDate}</span>
             </div>
             <div>
-              <span className="text-slate-400">Tees:</span>
-              <span className="ml-2 font-medium">{sessionTees}</span>
+              <span className="text-neutral-400">Tees:</span>
+              <span className="ml-2 font-medium text-white">{sessionTees}</span>
             </div>
             <div>
-              <span className="text-slate-400">Par:</span>
-              <span className="ml-2 font-medium">{sessionPar}</span>
+              <span className="text-neutral-400">Par:</span>
+              <span className="ml-2 font-medium text-white">{sessionPar}</span>
             </div>
             <div>
-              <span className="text-slate-400">Holes:</span>
-              <span className="ml-2 font-medium">{holeCount}</span>
+              <span className="text-neutral-400">Holes:</span>
+              <span className="ml-2 font-medium text-white">{holeCount}</span>
             </div>
             <div>
-              <span className="text-slate-400">Projected Score:</span>
+              <span className="text-neutral-400">Projected Score:</span>
               <span className="ml-2 font-bold text-blue-600">{projectedScore}</span>
-              <span className="ml-1 text-xs text-slate-400">
+              <span className="ml-1 text-xs text-neutral-400">
                 ({sessionPar !== '?' ? (projectedScore - parseInt(sessionPar) > 0 ? '+' : '') + (projectedScore - parseInt(sessionPar)) : ''})
               </span>
             </div>
             <div>
-              <span className="text-slate-400">Shots Hit:</span>
+              <span className="text-neutral-400">Shots Hit:</span>
               <span className="ml-2 font-medium">{roundData.length}</span>
             </div>
             <div>
-              <span className="text-slate-400">Auto Putts:</span>
+              <span className="text-neutral-400">Auto Putts:</span>
               <span className="ml-2 font-medium">{totalPutts}</span>
             </div>
           </div>
@@ -1072,16 +1072,16 @@ function RoundConfirmStep({
         </div>
       </div>
 
-      <div className="p-4 bg-green-50 border border-green-200 rounded mb-6">
-        <p className="text-sm text-green-800">
-          <strong>✅ Ready to Upload:</strong> This round will be saved with hole-by-hole stats (Score, FIR, GIR, Putts) calculated automatically.
+      <div className="p-4 bg-neutral-800 border border-green-500/30 rounded mb-6">
+        <p className="text-sm text-neutral-200">
+          <strong className="text-green-400">✅ Ready to Upload:</strong> This round will be saved with hole-by-hole stats (Score, FIR, GIR, Putts) calculated automatically.
         </p>
       </div>
 
       <div className="flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+          className="px-4 py-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 text-neutral-300 transition-colors"
         >
           ← Back
         </button>
@@ -1117,28 +1117,28 @@ function ConfirmStep({
   const skippedGroups = clubGroups.filter(g => g.mappedTarget === undefined);
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
       <h2 className="text-xl font-semibold mb-4">Confirm & Save</h2>
       
       <div className="space-y-4 mb-6">
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded">
-          <h3 className="font-semibold mb-2">Session Summary</h3>
+        <div className="p-4 bg-neutral-800 border border-neutral-700 rounded">
+          <h3 className="font-semibold mb-2 text-white">Session Summary</h3>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <span className="text-slate-400">File:</span>
-              <span className="ml-2 font-medium">{file.name}</span>
+              <span className="text-neutral-400">File:</span>
+              <span className="ml-2 font-medium text-white">{file.name}</span>
             </div>
             <div>
-              <span className="text-slate-400">Drill:</span>
-              <span className="ml-2 font-medium">{drill.name}</span>
+              <span className="text-neutral-400">Drill:</span>
+              <span className="ml-2 font-medium text-white">{drill.name}</span>
             </div>
             <div>
-              <span className="text-slate-400">Total Shots:</span>
-              <span className="ml-2 font-medium">{shots.length}</span>
+              <span className="text-neutral-400">Total Shots:</span>
+              <span className="ml-2 font-medium text-white">{shots.length}</span>
             </div>
             <div>
-              <span className="text-slate-400">Targets Mapped:</span>
-              <span className="ml-2 font-medium">{mappedGroups.length} of {Array.isArray(drill.distances_yd) ? drill.distances_yd.length : 0}</span>
+              <span className="text-neutral-400">Targets Mapped:</span>
+              <span className="ml-2 font-medium text-white">{mappedGroups.length} of {Array.isArray(drill.distances_yd) ? drill.distances_yd.length : 0}</span>
             </div>
           </div>
         </div>
@@ -1155,23 +1155,23 @@ function ConfirmStep({
                 const startShot = i * shotsPerDistance + 1;
                 const endShot = (i + 1) * shotsPerDistance;
                 return (
-                  <div key={i} className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded text-sm">
-                    <span>
+                  <div key={i} className="flex items-center justify-between p-3 bg-neutral-800 border border-neutral-700 rounded text-sm">
+                    <span className="text-white">
                       <strong>Shots {startShot}-{endShot}</strong> ({shotsPerDistance} shots)
                     </span>
-                    <span className="text-green-700">→ {distance} yards</span>
+                    <span className="text-green-400">→ {distance} yards</span>
                   </div>
                 );
               });
               })()
             ) : drill.upload_criteria?.mapping_type === 'flexible_clusters' ? (
               // Flexible clusters (DRILL-000) - show auto-creation message
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded">
-                <p className="font-medium text-blue-800 mb-1">✓ Automatic Target Creation</p>
-                <p className="text-sm text-blue-700">
+              <div className="p-4 bg-neutral-800 border border-neutral-700 rounded">
+                <p className="font-medium text-blue-400 mb-1">✓ Automatic Target Creation</p>
+                <p className="text-sm text-neutral-300">
                   Targets will be automatically created from your {shots.length} shot{shots.length !== 1 ? 's' : ''} based on distance clustering.
                 </p>
-                <p className="text-xs text-blue-600 mt-2">
+                <p className="text-xs text-neutral-400 mt-2">
                   Shots detected: {clubGroups.map(g => `${g.club} (${g.shots.length})`).join(', ')}
                 </p>
               </div>
@@ -1179,19 +1179,19 @@ function ConfirmStep({
               // Original club-based display for manual mapping drills
               <>
                 {mappedGroups.map((group, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded text-sm">
-                    <span>
+                  <div key={i} className="flex items-center justify-between p-3 bg-neutral-800 border border-neutral-700 rounded text-sm">
+                    <span className="text-white">
                       <strong>{group.club}</strong> ({group.shots.length} shots)
                     </span>
-                    <span className="text-green-700">→ {group.mappedTarget} yards</span>
+                    <span className="text-green-400">→ {group.mappedTarget} yards</span>
                   </div>
                 ))}
                 {skippedGroups.map((group, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-slate-700 border border-slate-600 rounded-lg text-sm opacity-60">
+                  <div key={i} className="flex items-center justify-between p-3 bg-neutral-800 border border-neutral-700 rounded-lg text-sm opacity-60">
                     <span>
                       <strong>{group.club}</strong> ({group.shots.length} shots)
                     </span>
-                    <span className="text-slate-400">Skipped</span>
+                    <span className="text-neutral-400">Skipped</span>
                   </div>
                 ))}
               </>
@@ -1213,16 +1213,16 @@ function ConfirmStep({
         </div>
       </div>
 
-      <div className="p-4 bg-green-50 border border-green-200 rounded mb-6">
-        <p className="text-sm text-green-800">
-          <strong>✅ Auto-Scoring Enabled:</strong> Your session will be automatically scored when you save. Results will appear immediately on the session detail page.
+      <div className="p-4 bg-neutral-800 border border-green-500/30 rounded mb-6">
+        <p className="text-sm text-neutral-200">
+          <strong className="text-green-400">✅ Auto-Scoring Enabled:</strong> Your session will be automatically scored when you save. Results will appear immediately on the session detail page.
         </p>
       </div>
 
       <div className="flex justify-between">
         <button 
           onClick={onBack}
-          className="px-4 py-2 border border-slate-600 rounded-lg hover:bg-slate-700 text-slate-300 transition-colors"
+          className="px-4 py-2 border border-neutral-700 rounded-lg hover:bg-neutral-800 text-neutral-300 transition-colors"
         >
           ← Back
         </button>

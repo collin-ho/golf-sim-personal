@@ -32,7 +32,7 @@ export function ScoreSummary({
     : 0;
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-800 p-4">
       {/* Tour Difficulty Warning per Appendix G */}
       <div className="bg-amber-900/20 border-l-2 border-amber-500 p-3 mb-4 rounded-r-lg">
         <div className="flex gap-3">
@@ -44,22 +44,22 @@ export function ScoreSummary({
       </div>
 
       {/* Score Display */}
-      <div className="text-center mb-4 bg-slate-700/50 p-4 rounded-lg">
+      <div className="text-center mb-4 bg-neutral-800/50 p-4 rounded-lg">
         <div className="text-5xl font-bold mb-1 tabular-nums">
           <span className={getScoreColor(normalizedScore)}>
             {normalizedScore.toFixed(1)}
           </span>
-          <span className="text-slate-500 text-2xl">/100</span>
+          <span className="text-neutral-600 text-2xl">/100</span>
         </div>
-        <div className="text-sm text-slate-400 font-medium">
+        <div className="text-sm text-neutral-400 font-medium">
           {totalPoints.toFixed(1)} total points
         </div>
       </div>
 
       {/* Ring Breakdown */}
       {breakdown && (
-        <div className="bg-slate-700/30 p-3 rounded-lg">
-          <div className="text-xs font-medium text-slate-400 mb-2 text-center">
+        <div className="bg-neutral-800/30 p-3 rounded-lg">
+          <div className="text-xs font-medium text-neutral-400 mb-2 text-center">
             Shot Distribution ({totalShots} shots)
           </div>
           <div className="grid grid-cols-4 gap-2">
@@ -81,11 +81,11 @@ export function ScoreSummary({
               </div>
               <div className="text-xs text-amber-300">Ring 3 (2)</div>
             </div>
-            <div className="text-center p-2 bg-slate-700 rounded-lg border border-slate-600">
-              <div className="text-2xl font-bold text-slate-400">
+            <div className="text-center p-2 bg-neutral-800 rounded-lg border border-neutral-700">
+              <div className="text-2xl font-bold text-neutral-400">
                 {breakdown.outside}
               </div>
-              <div className="text-xs text-slate-400">Outside (0)</div>
+              <div className="text-xs text-neutral-400">Outside (0)</div>
             </div>
           </div>
         </div>

@@ -62,7 +62,7 @@ export function DeleteButton({ itemId, itemType, itemName, onDelete }: DeleteBut
     <button
       onClick={handleDelete}
       disabled={isDeleting}
-      className="p-1.5 text-slate-400 hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      className="p-1.5 text-neutral-400 hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
       title={`Delete ${itemType}`}
     >
       <Trash2 className="w-4 h-4" />

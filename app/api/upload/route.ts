@@ -23,7 +23,7 @@ type UploadRequest = {
  * Create flexible clusters for DRILL-000
  * Groups shots by club and clusters distances automatically
  */
-function createFlexibleClusters(shots: any[]): { targetYd: number; shotNumbers: number[]; }[] {
+function createFlexibleClusters(shots: any[]): { club: string; targetYd: number; shotNumbers: number[]; }[] {
   // Group shots by club first
   const clubGroups = new Map<string, any[]>();
   shots.forEach(shot => {
@@ -33,7 +33,7 @@ function createFlexibleClusters(shots: any[]): { targetYd: number; shotNumbers: 
     clubGroups.get(shot.club)!.push(shot);
   });
 
-  const mappings: { targetYd: number; shotNumbers: number[]; }[] = [];
+  const mappings: { club: string; targetYd: number; shotNumbers: number[]; }[] = [];
 
   // For each club, cluster distances and create targets
   clubGroups.forEach((clubShots, club) => {
@@ -55,6 +55,7 @@ function createFlexibleClusters(shots: any[]): { targetYd: number; shotNumbers: 
           const medianTarget = distances[Math.floor(distances.length / 2)];
 
           mappings.push({
+            club,
             targetYd: Math.round(medianTarget),
             shotNumbers: currentCluster.map(s => s.shot_number).sort((a, b) => a - b)
           });
@@ -70,6 +71,7 @@ function createFlexibleClusters(shots: any[]): { targetYd: number; shotNumbers: 
       const medianTarget = distances[Math.floor(distances.length / 2)];
 
       mappings.push({
+        club,
         targetYd: Math.round(medianTarget),
         shotNumbers: currentCluster.map(s => s.shot_number).sort((a, b) => a - b)
       });
@@ -147,7 +149,15 @@ export async function POST(request: Request) {
       }
 
       // Create sequential target mappings
+      // For sequential drills, determine most common club or use "Mixed"
+      const clubCounts = new Map<string, number>();
+      shots.forEach(shot => {
+        clubCounts.set(shot.club, (clubCounts.get(shot.club) || 0) + 1);
+      });
+      const mostCommonClub = Array.from(clubCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Mixed';
+      
       const sequentialMappings = distances.map((distance, index) => ({
+        club: mostCommonClub,
         targetYd: distance,
         shotNumbers: shots
           .slice(index * shotsPerDistance, (index + 1) * shotsPerDistance)

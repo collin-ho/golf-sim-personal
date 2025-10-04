@@ -3,18 +3,17 @@
 @tailwind utilities;
 
 :root {
-  /* Dark mode color system */
-  --bg-primary: #0f172a;      /* slate-900 - main background */
-  --bg-secondary: #1e293b;    /* slate-800 - cards, panels */
-  --bg-tertiary: #334155;     /* slate-700 - elevated surfaces */
-  --bg-hover: #475569;        /* slate-600 - hover states */
+  /* BLACK & CHARCOAL color system - Pure blacks, neutral grays (no blue undertones) */
+  --bg-primary: #000000;      /* pure black - main background */
+  --bg-secondary: #171717;    /* neutral-900 - cards, panels */
+  --bg-tertiary: #262626;     /* neutral-800 - elevated surfaces */
+  --bg-hover: #404040;        /* neutral-700 - hover states */
   
-  --border-subtle: #334155;   /* slate-700 - subtle borders */
-  --border-default: #475569;  /* slate-600 - default borders */
-  
-  --text-primary: #f1f5f9;    /* slate-100 - primary text */
-  --text-secondary: #cbd5e1;  /* slate-300 - secondary text */
-  --text-tertiary: #94a3b8;   /* slate-400 - muted text */
+  --border-subtle: #262626;   /* neutral-800 - subtle borders */
+  --border-default: #404040;  /* neutral-700 - default borders */
+  --text-primary: #ffffff;    /* pure white - primary text (max contrast) */
+  --text-secondary: #fafafa;  /* neutral-50 - secondary text */
+  --text-tertiary: #a3a3a3;   /* neutral-400 - muted text */
   
   --accent-primary: #3b82f6;  /* blue-500 - primary actions */
   --accent-secondary: #8b5cf6; /* violet-500 - secondary actions */
